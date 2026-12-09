@@ -25,6 +25,8 @@ export default [
       `packages/capacitor-db-sqlite-persistence/e2e/app/ios/**`,
       // Expo expects Metro config in CommonJS format.
       `packages/expo-db-sqlite-persistence/e2e/expo-runtime-app/metro.config.js`,
+      // Standalone LemmaScript/Dafny/Quint formal verification models.
+      `formal/**`,
     ],
   },
   {

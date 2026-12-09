@@ -1,0 +1,69 @@
+name: Verify LemmaScript & Quint
+
+on:
+  push:
+    branches: [lemmascript, main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout TanStack/db
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Setup Java (for TLC model checker)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup .NET & Dafny 4.11.0
+        uses: dafny-lang/setup-dafny-action@v1
+        with:
+          dafny-version: "4.11.0"
+
+      - name: Install Quint CLI
+        run: npm install -g @informalsystems/quint@0.32.0
+
+      - name: Install & build @tanstack/db-ivm
+        run: |
+          pnpm install --filter @tanstack/db-ivm... --frozen-lockfile
+          pnpm --filter @tanstack/db-ivm build
+
+      - name: Build LemmaScript & lemmascript-quint sibling checkouts
+        run: |
+          git clone --depth 1 https://github.com/midspiral/LemmaScript.git ../LemmaScript
+          (cd ../LemmaScript && npm ci && npm run build)
+          git clone --depth 1 https://github.com/midspiral/lemmascript-quint.git ../lemmascript-quint
+          (cd ../lemmascript-quint && npm ci && npm run build)
+
+      - name: Verify LemmaScript/Dafny proofs (gen-check + dafny verify + zero-assume audit)
+        run: node formal/scripts/verify.mjs dafny
+
+      - name: Check emitted Quint contracts freshness
+        run: |
+          node formal/scripts/verify.mjs quint-emit
+          git diff --exit-code formal/dafny formal/core/ivm_contracts.contracts.qnt
+
+      - name: Typecheck & simulate Quint specs + negative controls
+        run: node formal/scripts/verify.mjs quint
+
+      - name: Exhaustive TLC model checking (positive specs + negative controls)
+        run: node formal/scripts/verify.mjs quint-verify
+
+      - name: Run live Quint MBT against unmodified @tanstack/db-ivm (400 traces)
+        run: node formal/scripts/verify.mjs mbt
+
+      - name: Run contract mutation adequacy (lemmascript-quint mutate)
+        run: node formal/scripts/verify.mjs mutate

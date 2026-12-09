@@ -6,14 +6,26 @@ const ZERO = `0`
 const SMALLEST_INTEGER = `A${ZERO.repeat(26)}`
 
 function integerLength(head: string): number {
+  // @ verify
+  // @ requires head.length >= 1
+  // @ requires (head.charCodeAt(0) >= 65 && head.charCodeAt(0) <= 90) || (head.charCodeAt(0) >= 97 && head.charCodeAt(0) <= 122)
+  // @ ensures \result >= 2 && \result <= 27
+  // @ ensures (head.charCodeAt(0) >= 97) ==> \result == head.charCodeAt(0) - 95
+  // @ ensures (head.charCodeAt(0) <= 90) ==> \result == 92 - head.charCodeAt(0)
   const code = head.charCodeAt(0)
   return code >= 97 ? code - 95 : 92 - code
 }
 
 function getIntegerPart(key: string): string {
+  // @ verify
+  // @ requires key.length >= 2
+  // @ requires (key.charCodeAt(0) >= 65 && key.charCodeAt(0) <= 90) || (key.charCodeAt(0) >= 97 && key.charCodeAt(0) <= 122)
+  // @ requires key.length >= (key.charCodeAt(0) >= 97 ? key.charCodeAt(0) - 95 : 92 - key.charCodeAt(0))
+  // @ ensures \result.length >= 2 && \result.length <= 27 && \result.length <= key.length
   return key.slice(0, integerLength(key[0]!))
 }
 
+// @ skip
 function midpoint(a: string, b: string | null): string {
   if (b) {
     let n = 0
@@ -29,6 +41,7 @@ function midpoint(a: string, b: string | null): string {
   return DIGITS[digitA]! + midpoint(a.slice(1), null)
 }
 
+// @ skip
 function incrementInteger(x: string): string | null {
   const head = x[0]!
   let carry = ``
@@ -43,6 +56,7 @@ function incrementInteger(x: string): string | null {
   return next + (next > `a` ? carry + ZERO : carry.slice(1))
 }
 
+// @ skip
 function decrementInteger(x: string): string | null {
   const head = x[0]!
   let borrow = ``
@@ -61,6 +75,7 @@ function decrementInteger(x: string): string | null {
  * Generates a base-62 fractional index string that sorts strictly between
  * `a` and `b` in code-point order (or before `b` / after `a` when null).
  */
+// @ skip
 export function generateKeyBetween(a: string | null, b: string | null): string {
   if (a != null && b != null && a >= b)
     throw new Error('invalid fractional bounds')
