@@ -1,69 +1,125 @@
-name: Verify LemmaScript & Quint
+name: Verify TanStack/db (LemmaScript + Quint)
 
 on:
   push:
-    branches: [lemmascript, main]
+    branches: [lemmascript]
   pull_request:
+    branches: [lemmascript, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DAFNY_VERSION: '4.11.0'
+  QUINT_VERSION: '0.32.0'
+  LEMMASCRIPT_REF: 'main'
+  LEMMASCRIPT_QUINT_REF: 'main'
 
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
-      - name: Checkout TanStack/db
-        uses: actions/checkout@v4
+      - name: Check out TanStack/db
+        uses: actions/checkout@v6
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Dafny
+        uses: dafny-lang/setup-dafny-action@v1
         with:
-          node-version: "22"
-          cache: "pnpm"
+          dafny-version: ${{ env.DAFNY_VERSION }}
 
       - name: Setup Java (for TLC model checker)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: '21'
 
-      - name: Setup .NET & Dafny 4.11.0
-        uses: dafny-lang/setup-dafny-action@v1
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
         with:
-          dafny-version: "4.11.0"
+          node-version: '24'
+          cache: 'pnpm'
 
-      - name: Install Quint CLI
-        run: npm install -g @informalsystems/quint@0.32.0
-
-      - name: Install & build @tanstack/db-ivm
+      - name: Install and build @tanstack/db-ivm
         run: |
           pnpm install --filter @tanstack/db-ivm... --frozen-lockfile
           pnpm --filter @tanstack/db-ivm build
 
-      - name: Build LemmaScript & lemmascript-quint sibling checkouts
-        run: |
-          git clone --depth 1 https://github.com/midspiral/LemmaScript.git ../LemmaScript
-          (cd ../LemmaScript && npm ci && npm run build)
-          git clone --depth 1 https://github.com/midspiral/lemmascript-quint.git ../lemmascript-quint
-          (cd ../lemmascript-quint && npm ci && npm run build)
+      - name: Check out LemmaScript
+        uses: actions/checkout@v6
+        with:
+          repository: midspiral/LemmaScript
+          ref: ${{ env.LEMMASCRIPT_REF }}
+          path: .tooling/LemmaScript
+
+      - name: Build LemmaScript
+        working-directory: .tooling/LemmaScript
+        run: npm ci && npm run build
+
+      - name: Check out lemmascript-quint
+        uses: actions/checkout@v6
+        with:
+          repository: midspiral/lemmascript-quint
+          ref: ${{ env.LEMMASCRIPT_QUINT_REF }}
+          path: .tooling/lemmascript-quint
+
+      - name: Build lemmascript-quint
+        working-directory: .tooling/lemmascript-quint
+        run: npm ci && npm run build
+
+      - name: Install Quint CLI
+        run: npm install --global @informalsystems/quint@${{ env.QUINT_VERSION }}
 
       - name: Verify LemmaScript/Dafny proofs (gen-check + dafny verify + zero-assume audit)
+        env:
+          LEMMASCRIPT_ROOT: ${{ github.workspace }}/.tooling/LemmaScript
+          LEMMASCRIPT_QUINT_ROOT: ${{ github.workspace }}/.tooling/lemmascript-quint
         run: node formal/scripts/verify.mjs dafny
 
-      - name: Check emitted Quint contracts freshness
-        run: |
-          node formal/scripts/verify.mjs quint-emit
-          git diff --exit-code formal/dafny formal/core/ivm_contracts.contracts.qnt
+      - name: Emit and check Quint contracts from LemmaScript
+        env:
+          LEMMASCRIPT_ROOT: ${{ github.workspace }}/.tooling/LemmaScript
+          LEMMASCRIPT_QUINT_ROOT: ${{ github.workspace }}/.tooling/lemmascript-quint
+        run: node formal/scripts/verify.mjs quint-emit
 
       - name: Typecheck & simulate Quint specs + negative controls
+        env:
+          LEMMASCRIPT_ROOT: ${{ github.workspace }}/.tooling/LemmaScript
+          LEMMASCRIPT_QUINT_ROOT: ${{ github.workspace }}/.tooling/lemmascript-quint
         run: node formal/scripts/verify.mjs quint
 
       - name: Exhaustive TLC model checking (positive specs + negative controls)
+        env:
+          LEMMASCRIPT_ROOT: ${{ github.workspace }}/.tooling/LemmaScript
+          LEMMASCRIPT_QUINT_ROOT: ${{ github.workspace }}/.tooling/lemmascript-quint
         run: node formal/scripts/verify.mjs quint-verify
 
-      - name: Run live Quint MBT against unmodified @tanstack/db-ivm (400 traces)
+      - name: Live Quint MBT against unmodified @tanstack/db-ivm (400 traces)
+        env:
+          LEMMASCRIPT_ROOT: ${{ github.workspace }}/.tooling/LemmaScript
+          LEMMASCRIPT_QUINT_ROOT: ${{ github.workspace }}/.tooling/lemmascript-quint
         run: node formal/scripts/verify.mjs mbt
 
-      - name: Run contract mutation adequacy (lemmascript-quint mutate)
+      - name: Contract mutation adequacy check (lemmascript-quint mutate)
+        env:
+          LEMMASCRIPT_ROOT: ${{ github.workspace }}/.tooling/LemmaScript
+          LEMMASCRIPT_QUINT_ROOT: ${{ github.workspace }}/.tooling/lemmascript-quint
         run: node formal/scripts/verify.mjs mutate
+
+      - name: Check generated files are up to date
+        run: |
+          git diff --exit-code -- formal/dafny formal/core/ivm_contracts.contracts.qnt
+          untracked=$(git ls-files --others --exclude-standard -- 'formal/dafny/**/*.gen' 'formal/core/*.contracts.qnt')
+          if [ -n "$untracked" ]; then
+            echo "ERROR: Untracked generated files:"
+            echo "$untracked"
+            exit 1
+          fi
