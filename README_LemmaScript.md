@@ -17,10 +17,10 @@ Along the way, differential testing and formal auditing discovered **6 real, liv
 
 | Layer | Scope | Result |
 |---|---|---|
-| **In-place LemmaScript/Dafny** (`6` shipping `.ts` files) | `fractional-index.ts` (4 fns: `integerLength`, `getIntegerPart`, `incrementInteger`, `decrementInteger`), `utils.ts` (`binarySearch`, `compareSerializedValues`), `reduce.ts` (`sameOutput`), `array-utils.ts` (`findInsertPositionInArray`), `SortedMap.ts` (`get`, `has`), `evaluators.ts` (`toBooleanPredicate`) | **73 VCs verified, 0 errors**, 0 assumes, 0 axioms |
-| **Pure Dafny Algebraic Theory** (`formal/dafny/theories/ivm_zset_algebra.dfy`) | Unbounded Z-set Abelian group, consolidation homomorphism, filter/scale linearity, **inner-join bilinearity**, **outer/anti-join incremental exactness**, **distinct** & **reduce** incremental exactness | **35 VCs verified, 0 errors**, 0 assumes, 0 axioms |
-| **Trimmed `formal/core/` Gap Models** (`3` files, each tied to `LS_ISSUES.md`) | Base-62 `midpoint` (`LS_ISSUES.md` #1), Top-K `difference`/`#change` window deltas (#7–#9), Quint contract bridge (#11) | **33 VCs verified, 0 errors**, 0 assumes, 0 axioms |
-| **Total Dafny** (`9` `lsc gen-check` targets + `1` theory) | Strictly additions-only companion proofs under `formal/dafny/` | **141 VCs verified, 0 errors, 0 warnings** |
+| **In-place LemmaScript/Dafny** (`6` shipping `.ts` files) | `fractional-index.ts` (4 fns: `integerLength`, `getIntegerPart`, `incrementInteger`, `decrementInteger`), `utils.ts` (`binarySearch`, `compareSerializedValues`), `reduce.ts` (`sameOutput`), `array-utils.ts` (`findInsertPositionInArray`), `SortedMap.ts` (`get`, `has`), `evaluators.ts` (`toBooleanPredicate`) | **75 VCs verified, 0 errors**, 0 assumes, 0 axioms |
+| **Pure Dafny Algebraic Theory** (`formal/dafny/theories/ivm_zset_algebra.dfy`) | Unbounded Z-set Abelian group, consolidation homomorphism, filter/scale linearity, **inner-join bilinearity**, **outer/anti-join incremental exactness**, **distinct** & **reduce** incremental exactness | **36 VCs verified, 0 errors**, 0 assumes, 0 axioms |
+| **Trimmed `formal/core/` Gap Models** (`3` files, each tied to `LS_ISSUES.md`) | Base-62 `midpoint` (`LS_ISSUES.md` #1), Top-K `difference`/`#change` window deltas (#7–#9), Quint contract bridge (#11) | **36 VCs verified, 0 errors**, 0 assumes, 0 axioms |
+| **Total Dafny** (`9` `lsc gen-check` targets + `1` theory) | Strictly additions-only companion proofs under `formal/dafny/` | **147 VCs verified, 0 errors, 0 warnings** |
 | **Exhaustive TLC Model Checking** (`ivm_join_distinct.qnt`) | Simultaneous `ΔA, ΔB` across inner/left/right/full/anti joins + distinct (`IVMJoinDistinctSafety`) | **8,305 states generated (635 distinct), depth 4, 0 violations** |
 | **Exhaustive TLC Model Checking** (`topk_window.qnt`) | Signed row support + dynamic `moveTopK({ offset, limit })` (`TopKWindowSafety`) | **14,985 states generated (1,750 distinct), depth 5, 0 violations** |
 | **TLC Negative Controls** (3 buggy models) | Missing `ΔA ⋈ ΔB`, missing outer-join transition retraction, upstream `groupBy.min()` negative-multiplicity bug | **3/3 counterexamples caught** |
@@ -33,7 +33,7 @@ Along the way, differential testing and formal auditing discovered **6 real, liv
 
 All 9 TypeScript proof targets pass `lsc gen-check --backend=dafny` (strictly additions-only over `.dfy.gen`, zero modified preconditions in `.dfy`) and all 10 `.dfy` files pass `dafny verify` with **zero `assume`, zero `expect`, zero `{:axiom}`, and zero `{:verify false}`**.
 
-### 1. In-Place Proofs on Shipping `@tanstack/db-ivm` & `@tanstack/db` Files (**73 VCs**)
+### 1. In-Place Proofs on Shipping `@tanstack/db-ivm` & `@tanstack/db` Files (**75 VCs**)
 
 - **[`packages/db-ivm/src/operators/fractional-index.ts`](packages/db-ivm/src/operators/fractional-index.ts)** → [`fractional-index.dfy`](formal/dafny/packages/db-ivm/src/operators/fractional-index.dfy) (**52 VCs**):
   - `integerLength`: exact length mapping `[2, 27]` for ASCII heads `'A'..'Z'` (`92 - code`) and `'a'..'z'` (`code - 95`).
@@ -41,7 +41,7 @@ All 9 TypeScript proof targets pass `lsc gen-check --backend=dafny` (strictly ad
   - **`incrementInteger` (full shipping carry-propagation loop):** proves loop termination, all `DIGITS` / `StringFromCharCode` bounds, exact `None` boundary (`x == "z" + "z"*26`), `ValidIntKey(res.value)`, strict code-point ordering `JSStringLt(x, res.value)`, and **exact successor** (no valid integer key strictly between `x` and `res.value`).
   - **`decrementInteger` (full shipping borrow-propagation loop):** proves loop termination, bounds, exact `None` boundary (`x == "A" + "0"*26`), `ValidIntKey(res.value)`, strict code-point ordering `JSStringLt(res.value, x)`, and **exact predecessor** (no valid integer key strictly between `res.value` and `x`).
   - **`IncrementDecrementInverse`:** proves `incrementInteger` and `decrementInteger` are exact mutual inverses on all valid base-62 integer keys.
-- **[`packages/db-ivm/src/utils.ts`](packages/db-ivm/src/utils.ts)** → [`utils.dfy`](formal/dafny/packages/db-ivm/src/utils.dfy) (**9 VCs**):
+- **[`packages/db-ivm/src/utils.ts`](packages/db-ivm/src/utils.ts)** → [`utils.dfy`](formal/dafny/packages/db-ivm/src/utils.dfy) (**10 VCs**):
   - **`binarySearch<T, TValue>`:** proves termination, array bounds, exact match whenever any element compares `0`, and full sorted partition (`< 0` before `res`, `> 0` from `res` onward) for any monotonic higher-order comparator.
   - **`compareSerializedValues`:** proves strict total order laws (irreflexivity, antisymmetry, transitivity, trichotomy, and `res == 0 <==> left == right`).
 - **[`packages/db/src/utils/array-utils.ts`](packages/db/src/utils/array-utils.ts)** → [`array-utils.dfy`](formal/dafny/packages/db/src/utils/array-utils.dfy) (**5 VCs**):
@@ -50,10 +50,10 @@ All 9 TypeScript proof targets pass `lsc gen-check --backend=dafny` (strictly ad
   - **`SortedMap.get` & `SortedMap.has`:** proves exact map-key lookup semantics and mutual consistency (`has(k) <==> get(k).Some?`).
 - **[`packages/db/src/query/compiler/evaluators.ts`](packages/db/src/query/compiler/evaluators.ts)** → [`evaluators.dfy`](formal/dafny/packages/db/src/query/compiler/evaluators.dfy) (**2 VCs**):
   - **`toBooleanPredicate`:** proves SQL 3-valued logic collapse (`Some(true) -> true`, `Some(false)/None -> false`), homomorphic interaction with Kleene `AND`/`OR`, non-commutation with `NOT` on `UNKNOWN`, and Kleene De Morgan laws.
-- **[`packages/db-ivm/src/operators/reduce.ts`](packages/db-ivm/src/operators/reduce.ts)** → [`reduce.dfy`](formal/dafny/packages/db-ivm/src/operators/reduce.dfy) (**1 VC**):
+- **[`packages/db-ivm/src/operators/reduce.ts`](packages/db-ivm/src/operators/reduce.ts)** → [`reduce.dfy`](formal/dafny/packages/db-ivm/src/operators/reduce.dfy) (**2 VCs**):
   - **`sameOutput`:** proves equivalence-relation laws (reflexivity, symmetry, transitivity).
 
-### 2. Unbounded Differential Dataflow / Z-Set Algebra Theory ([`formal/dafny/theories/ivm_zset_algebra.dfy`](formal/dafny/theories/ivm_zset_algebra.dfy), **35 VCs**)
+### 2. Unbounded Differential Dataflow / Z-Set Algebra Theory ([`formal/dafny/theories/ivm_zset_algebra.dfy`](formal/dafny/theories/ivm_zset_algebra.dfy), **36 VCs**)
 
 Pure mathematical Dafny theory (no parallel TypeScript rewrite) formalizing `@tanstack/db-ivm`'s Z-set differential dataflow laws:
 - **Abelian Group Laws:** `Thm_ZAddCommutative`, `Thm_ZAddAssociative`, `Thm_ZAddIdentity`, `Thm_ZAddInverse`, `Thm_ZSubCancel`.
@@ -65,10 +65,10 @@ Pure mathematical Dafny theory (no parallel TypeScript rewrite) formalizing `@ta
   $$\text{OuterNulls}(A + \Delta A, B + \Delta B) = \text{OuterNulls}(A, B) + \text{EmitOuterDelta}(A, \Delta A, B, \Delta B)$$
 - **Distinct & Reduce Incremental Exactness:** `Thm_DistinctIncremental` (`distinct.ts:78-90`) and `Thm_ReduceIncremental` (`reduce.ts:54-137`).
 
-### 3. Minimal `formal/core/` Gap Models (**33 VCs** — strictly for `LS_ISSUES.md` blockers)
+### 3. Minimal `formal/core/` Gap Models (**36 VCs** — strictly for `LS_ISSUES.md` blockers)
 
 - **[`formal/core/fractional_index.ts`](formal/core/fractional_index.ts)** → [`fractional_index.dfy`](formal/dafny/formal/core/fractional_index.dfy) (**20 VCs**, `LS_ISSUES.md` #1): `midDigit`, `midpointDigits`, and `Thm_MidpointPreservesKeyOrder` proving unbounded `ValidFrac(res)` and strict ASCII ordering `a < res < b` (blocked in-place by JS out-of-bounds `a[n] || ZERO`).
-- **[`formal/core/topk_window.ts`](formal/core/topk_window.ts)** → [`topk_window.dfy`](formal/dafny/formal/core/topk_window.dfy) (**7 VCs**, `LS_ISSUES.md` #7–#9): `differenceRanks` + `Thm_MoveWindowExact`, `singleInsertWindowDelta` + `Thm_SingleInsertWindowExact`, and `singleRemoveWindowDelta` + `Thm_SingleRemoveWindowExact` (blocked in-place by `for (; ...)` and private class methods).
+- **[`formal/core/topk_window.ts`](formal/core/topk_window.ts)** → [`topk_window.dfy`](formal/dafny/formal/core/topk_window.dfy) (**10 VCs**, `LS_ISSUES.md` #7–#9): `differenceRanks` + `Thm_MoveWindowExact`, `singleInsertWindowDelta` + `Thm_SingleInsertWindowExact`, and `singleRemoveWindowDelta` + `Thm_SingleRemoveWindowExact` (blocked in-place by `for (; ...)` and private class methods).
 - **[`formal/core/ivm_contracts.ts`](formal/core/ivm_contracts.ts)** → [`ivm_contracts.dfy`](formal/dafny/formal/core/ivm_contracts.dfy) + [`ivm_contracts.contracts.qnt`](formal/core/ivm_contracts.contracts.qnt) (**6 VCs**, `LS_ISSUES.md` #11): verified LemmaScript→Quint contract bridge imported into `ivm_join_distinct.qnt` and `topk_window.qnt`, tested with `lemmascript-quint mutate` (**2/2 = 100% killed**).
 
 ---

@@ -33,6 +33,9 @@ export { isCaseWhenConditionTrue }
 export function toBooleanPredicate(result: boolean | null): boolean {
   //@ verify
   //@ ensures \result == (result === true)
+  //@ ensures (result === true) ==> \result
+  //@ ensures (result === false) ==> !\result
+  //@ ensures (result === null) ==> !\result
   return result === true
 }
 

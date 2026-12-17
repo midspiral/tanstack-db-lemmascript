@@ -7,6 +7,11 @@ function sameOutput(left: Unknown, right: Unknown): bool
   ((left == right) || ((left != left) && (right != right)))
 }
 
+lemma sameOutput_ensures(left: Unknown, right: Unknown)
+  ensures (sameOutput(left, right) <==> (left == right))
+{
+}
+
 lemma LemmaSameOutputEquivalence(a: Unknown, b: Unknown, c: Unknown)
   ensures sameOutput(a, a)
   ensures sameOutput(a, b) == sameOutput(b, a)

@@ -272,6 +272,10 @@ lemma WeightInnerJoin(a: ZSet<Row>, b: ZSet<Row>, j: JoinRow)
   }
 }
 
+lemma MulBilinear(a0: int, da: int, b0: int, db: int)
+  ensures (a0 + da) * (b0 + db) == a0 * b0 + da * b0 + a0 * db + da * db
+{}
+
 // Unbounded Bilinearity Theorem for JoinOperator.run (join.ts:100-103):
 // (A + ΔA) ⋈ (B + ΔB) == (A ⋈ B) + (ΔA ⋈ B) + (A ⋈ ΔB) + (ΔA ⋈ ΔB)
 lemma Thm_InnerJoinBilinear(a: ZSet<Row>, dA: ZSet<Row>, b: ZSet<Row>, dB: ZSet<Row>)
@@ -291,11 +295,12 @@ lemma Thm_InnerJoinBilinear(a: ZSet<Row>, dA: ZSet<Row>, b: ZSet<Row>, dB: ZSet<
     WeightInnerJoin(dA, b, j);
     WeightInnerJoin(a, dB, j);
     WeightInnerJoin(dA, dB, j);
-    var a0 := Weight(a, Row(j.k, j.v1));
-    var da := Weight(dA, Row(j.k, j.v1));
-    var b0 := Weight(b, Row(j.k, j.v2));
-    var db := Weight(dB, Row(j.k, j.v2));
-    assert (a0 + da) * (b0 + db) == a0 * b0 + da * b0 + a0 * db + da * db;
+    MulBilinear(
+      Weight(a, Row(j.k, j.v1)),
+      Weight(dA, Row(j.k, j.v1)),
+      Weight(b, Row(j.k, j.v2)),
+      Weight(dB, Row(j.k, j.v2))
+    );
   }
   ZSetExt(lhs, rhs);
 }

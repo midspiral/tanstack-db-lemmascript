@@ -15,8 +15,8 @@ method findInsertPositionInArray<T>(sortedArray: seq<T>, value: T, compareFn: (T
   requires forall i: int, j: int :: ((0 <= i) ==> (i < j) ==> (j < |sortedArray|) ==> (compareFn(sortedArray[i], value) >= 0) ==> (compareFn(sortedArray[j], value) >= 0))
   ensures (0 <= res)
   ensures (res <= |sortedArray|)
-  ensures forall i :: 0 <= i < res ==> compareFn(sortedArray[i], value) < 0
-  ensures forall i :: res <= i < |sortedArray| ==> compareFn(sortedArray[i], value) >= 0
+  ensures forall i: int :: ((0 <= i) ==> (i < res) ==> (compareFn(sortedArray[i], value) < 0))
+  ensures forall i: int :: ((res <= i) ==> (i < |sortedArray|) ==> (compareFn(sortedArray[i], value) >= 0))
 {
   var left := 0;
   var right := |sortedArray|;

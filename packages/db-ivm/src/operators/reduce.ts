@@ -11,6 +11,7 @@ import type { IStreamBuilder, KeyValue } from '../types.js'
 /** The key identity of a Map: SameValueZero, so NaN equals NaN. */
 function sameOutput(left: unknown, right: unknown): boolean {
   //@ verify
+  //@ ensures \result <==> (left === right)
   return left === right || (left !== left && right !== right)
 }
 

@@ -170,6 +170,8 @@ export class SortedMap<TKey extends string | number, TValue> {
    */
   get(key: TKey): TValue | undefined {
     //@ verify
+    //@ ensures (\result !== undefined) <==> this.map.has(key)
+    //@ ensures this.map.has(key) ==> \result === this.map.get(key)
     return this.map.get(key)
   }
 
@@ -199,6 +201,7 @@ export class SortedMap<TKey extends string | number, TValue> {
    */
   has(key: TKey): boolean {
     //@ verify
+    //@ ensures \result <==> this.map.has(key)
     return this.map.has(key)
   }
 

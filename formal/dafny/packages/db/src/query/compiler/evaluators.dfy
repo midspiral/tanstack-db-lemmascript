@@ -14,6 +14,9 @@ function toBooleanPredicate(result: Option<bool>): bool
 
 lemma toBooleanPredicate_ensures(result: Option<bool>)
   ensures (toBooleanPredicate(result) == (match result { case Some(i_value) => (i_value == true) case None => false }))
+  ensures ((match result { case Some(i_value) => (i_value == true) case None => false }) ==> toBooleanPredicate(result))
+  ensures ((match result { case Some(i_value) => (i_value == false) case None => false }) ==> !(toBooleanPredicate(result)))
+  ensures ((match result { case Some(_) => false case None => true }) ==> !(toBooleanPredicate(result)))
 {
 }
 

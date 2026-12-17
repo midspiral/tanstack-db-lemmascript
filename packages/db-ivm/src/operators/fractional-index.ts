@@ -22,6 +22,8 @@ function getIntegerPart(key: string): string {
   //@ requires (key.charCodeAt(0) >= 65 && key.charCodeAt(0) <= 90) || (key.charCodeAt(0) >= 97 && key.charCodeAt(0) <= 122)
   //@ requires key.length >= (key.charCodeAt(0) >= 97 ? key.charCodeAt(0) - 95 : 92 - key.charCodeAt(0))
   //@ ensures \result.length >= 2 && \result.length <= 27 && \result.length <= key.length
+  //@ ensures \result.length == (key.charCodeAt(0) >= 97 ? key.charCodeAt(0) - 95 : 92 - key.charCodeAt(0))
+  //@ ensures forall(i: number, (0 <= i && i < \result.length) ==> \result.charCodeAt(i) == key.charCodeAt(i))
   return key.slice(0, integerLength(key[0]!))
 }
 
@@ -47,6 +49,12 @@ function incrementInteger(x: string): string | null {
   //@ requires (x.charCodeAt(0) >= 65 && x.charCodeAt(0) <= 90) || (x.charCodeAt(0) >= 97 && x.charCodeAt(0) <= 122)
   //@ requires x.length == (x.charCodeAt(0) >= 97 ? x.charCodeAt(0) - 95 : 92 - x.charCodeAt(0))
   //@ requires forall(k: number, (1 <= k && k < x.length) ==> ((x.charCodeAt(k) >= 48 && x.charCodeAt(k) <= 57) || (x.charCodeAt(k) >= 65 && x.charCodeAt(k) <= 90) || (x.charCodeAt(k) >= 97 && x.charCodeAt(k) <= 122)))
+  //@ ensures (\result === null) <==> (x.charCodeAt(0) == 122 && forall(j: number, (1 <= j && j < x.length) ==> x.charCodeAt(j) == 122))
+  //@ ensures (\result !== null) ==> (\result.length >= 2 && \result.length <= 27)
+  //@ ensures (\result !== null) ==> ((\result.charCodeAt(0) >= 65 && \result.charCodeAt(0) <= 90) || (\result.charCodeAt(0) >= 97 && \result.charCodeAt(0) <= 122))
+  //@ ensures (\result !== null) ==> (\result.length == (\result.charCodeAt(0) >= 97 ? \result.charCodeAt(0) - 95 : 92 - \result.charCodeAt(0)))
+  //@ ensures (\result !== null) ==> forall(j: number, (1 <= j && j < \result.length) ==> ((\result.charCodeAt(j) >= 48 && \result.charCodeAt(j) <= 57) || (\result.charCodeAt(j) >= 65 && \result.charCodeAt(j) <= 90) || (\result.charCodeAt(j) >= 97 && \result.charCodeAt(j) <= 122)))
+  //@ ensures (\result !== null) ==> x < \result
   const head = x[0]!
   let carry = ``
   for (let i = x.length - 1; i >= 1; i--) {
@@ -66,6 +74,12 @@ function decrementInteger(x: string): string | null {
   //@ requires (x.charCodeAt(0) >= 65 && x.charCodeAt(0) <= 90) || (x.charCodeAt(0) >= 97 && x.charCodeAt(0) <= 122)
   //@ requires x.length == (x.charCodeAt(0) >= 97 ? x.charCodeAt(0) - 95 : 92 - x.charCodeAt(0))
   //@ requires forall(k: number, (1 <= k && k < x.length) ==> ((x.charCodeAt(k) >= 48 && x.charCodeAt(k) <= 57) || (x.charCodeAt(k) >= 65 && x.charCodeAt(k) <= 90) || (x.charCodeAt(k) >= 97 && x.charCodeAt(k) <= 122)))
+  //@ ensures (\result === null) <==> (x.charCodeAt(0) == 65 && forall(j: number, (1 <= j && j < x.length) ==> x.charCodeAt(j) == 48))
+  //@ ensures (\result !== null) ==> (\result.length >= 2 && \result.length <= 27)
+  //@ ensures (\result !== null) ==> ((\result.charCodeAt(0) >= 65 && \result.charCodeAt(0) <= 90) || (\result.charCodeAt(0) >= 97 && \result.charCodeAt(0) <= 122))
+  //@ ensures (\result !== null) ==> (\result.length == (\result.charCodeAt(0) >= 97 ? \result.charCodeAt(0) - 95 : 92 - \result.charCodeAt(0)))
+  //@ ensures (\result !== null) ==> forall(j: number, (1 <= j && j < \result.length) ==> ((\result.charCodeAt(j) >= 48 && \result.charCodeAt(j) <= 57) || (\result.charCodeAt(j) >= 65 && \result.charCodeAt(j) <= 90) || (\result.charCodeAt(j) >= 97 && \result.charCodeAt(j) <= 122)))
+  //@ ensures (\result !== null) ==> \result < x
   const head = x[0]!
   let borrow = ``
   for (let i = x.length - 1; i >= 1; i--) {

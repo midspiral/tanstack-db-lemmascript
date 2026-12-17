@@ -7,12 +7,12 @@ Chronological engineering log of the formal verification and bug hunt on `TanSta
 - Tooling: `LemmaScript` (`lsc v0.6.18`), `Dafny 4.11.0`, `lemmascript-quint v0.1.2`, `Quint 0.32.0`, `TLC 2.19`, `Node.js v26.12.1`, `pnpm 11.1.0`.
 - Policy: zero runtime edits to shipping `packages/**` (annotations-only `//@` comments on 6 shipping files; `package.json` untouched). All proofs strictly additions-only (`lsc gen-check --backend=dafny`), zero `assume` / `expect` / `{:axiom}` / `{:verify false}`.
 
-## Phase 1: In-Place LemmaScript/Dafny Proofs on Shipping Code (**73 VCs**, 6 shipping files) + Algebraic Theory (**35 VCs**) + Minimal Gap Models (**33 VCs**)
+## Phase 1: In-Place LemmaScript/Dafny Proofs on Shipping Code (**75 VCs**, 6 shipping files) + Algebraic Theory (**36 VCs**) + Minimal Gap Models (**36 VCs**)
 1. Configured `lemmascript.json` (`{"proof-dir": "formal/dafny"}`) and added `@stylistic/spaced-comment` marker exception for `@` in `eslint.config.js` so `eslint --fix` never rewrites `//@` to `// @` (`LS_ISSUES.md` #12).
 2. **In-place `packages/db-ivm/src/operators/fractional-index.ts` → `fractional-index.dfy`** (**52 VCs, 0 errors**):
    - Verified `integerLength`, `getIntegerPart`, AND full shipping `incrementInteger` & `decrementInteger` carry/borrow loops.
    - Proved base-62 digit validity preservation, strict lexicographic ordering (`JSStringLt`), exact `None` overflow/underflow boundaries, exact successor/predecessor, and exact mutual inverse (`IncrementDecrementInverse`).
-3. **In-place `packages/db-ivm/src/utils.ts` → `utils.dfy`** (**9 VCs, 0 errors**):
+3. **In-place `packages/db-ivm/src/utils.ts` → `utils.dfy`** (**10 VCs, 0 errors**):
    - Verified generic higher-order `binarySearch<T, TValue>` (termination, bounds, exact match, sorted partition) and `compareSerializedValues` (strict total order laws).
 4. **In-place `packages/db/src/utils/array-utils.ts` → `array-utils.dfy`** (**5 VCs, 0 errors**):
    - Verified generic lower-bound `findInsertPositionInArray<T>` and `LemmaInsertPreservesSortedness`.
@@ -20,13 +20,13 @@ Chronological engineering log of the formal verification and bug hunt on `TanSta
    - Verified `SortedMap.get` and `SortedMap.has` with `LemmaGetHasConsistent`.
 6. **In-place `packages/db/src/query/compiler/evaluators.ts` → `evaluators.dfy`** (**2 VCs, 0 errors**):
    - Verified `toBooleanPredicate` and Kleene 3-valued logic truth-table laws (`LemmaToBooleanPredicateSQL3VL`).
-7. **In-place `packages/db-ivm/src/operators/reduce.ts` → `reduce.dfy`** (**1 VC, 0 errors**):
+7. **In-place `packages/db-ivm/src/operators/reduce.ts` → `reduce.dfy`** (**2 VCs, 0 errors**):
    - Verified `sameOutput` equivalence-relation laws.
-8. **Pure Dafny theory `formal/dafny/theories/ivm_zset_algebra.dfy`** (**35 VCs, 0 errors**):
+8. **Pure Dafny theory `formal/dafny/theories/ivm_zset_algebra.dfy`** (**36 VCs, 0 errors**):
    - Deleted redundant `formal/core/zset_algebra.ts`; retained unbounded Z-set Abelian group, consolidation homomorphism, filter/scale linearity, `Thm_InnerJoinBilinear`, `Thm_KeyMassAdditive`, `Thm_OuterAndAntiJoinIncremental`, `Thm_DistinctIncremental`, and `Thm_ReduceIncremental`.
-9. **Trimmed `formal/core/` gap models** (**33 VCs, 0 errors** — removed all functions now verified in-place):
+9. **Trimmed `formal/core/` gap models** (**36 VCs, 0 errors** — removed all functions now verified in-place):
    - `formal/core/fractional_index.ts` (**20 VCs**): `midDigit`, `midpointDigits`, `Thm_MidpointPreservesKeyOrder` (`LS_ISSUES.md` #1).
-   - `formal/core/topk_window.ts` (**7 VCs**): `differenceRanks` + `Thm_MoveWindowExact`, `singleInsertWindowDelta` / `singleRemoveWindowDelta` + `Thm_SingleInsertWindowExact` / `Thm_SingleRemoveWindowExact` (`LS_ISSUES.md` #7–#9).
+   - `formal/core/topk_window.ts` (**10 VCs**): `differenceRanks` + `Thm_MoveWindowExact`, `singleInsertWindowDelta` / `singleRemoveWindowDelta` + `Thm_SingleInsertWindowExact` / `Thm_SingleRemoveWindowExact` (`LS_ISSUES.md` #7–#9).
    - `formal/core/ivm_contracts.ts` (**6 VCs**): `lemmascript-quint` contract bridge (`LS_ISSUES.md` #11).
 10. Documented all 12 concrete in-place limitations of `lsc v0.6.18` and `lemmascript-quint v0.1.2` in [`LS_ISSUES.md`](LS_ISSUES.md).
 

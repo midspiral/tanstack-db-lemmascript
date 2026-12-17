@@ -20,6 +20,8 @@ export function differenceRanks(
 ): number[] {
   //@ verify
   //@ requires len >= 0 && start >= 0 && stop >= start && skipStart >= 0 && skipEnd >= skipStart
+  //@ ensures forall(i: number, forall(j: number, (0 <= i && i < j && j < \result.length) ==> \result[i] < \result[j]))
+  //@ ensures forall(i: number, (0 <= i && i < \result.length) ==> (0 <= \result[i] && \result[i] < len && start <= \result[i] && \result[i] < stop && !(\result[i] >= skipStart && \result[i] < skipEnd)))
   const out: number[] = []
   const clampedStop = stop < len ? stop : len
   let rank = start
@@ -56,6 +58,8 @@ export function singleInsertWindowDelta(
 ): WindowDeltaRanks {
   //@ verify
   //@ requires newLen >= 1 && 0 <= index && index < newLen && 0 <= start && start <= end
+  //@ ensures \result.enterRank == -1 || (0 <= \result.enterRank && \result.enterRank < newLen)
+  //@ ensures \result.leaveRank == -1 || (0 <= \result.leaveRank && \result.leaveRank < newLen)
   if (start === end || index >= end) {
     return { enterRank: -1, leaveRank: -1 }
   }
@@ -76,6 +80,8 @@ export function singleRemoveWindowDelta(
 ): WindowDeltaRanks {
   //@ verify
   //@ requires oldLen >= 1 && 0 <= index && index < oldLen && 0 <= start && start <= end
+  //@ ensures \result.enterRank == -1 || (0 <= \result.enterRank && \result.enterRank < oldLen - 1)
+  //@ ensures \result.leaveRank == -1 || (0 <= \result.leaveRank && \result.leaveRank < oldLen)
   const newLen = oldLen - 1
   if (start === end || index >= end) {
     return { enterRank: -1, leaveRank: -1 }

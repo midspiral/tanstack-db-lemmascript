@@ -17,6 +17,17 @@ function singleInsertWindowDelta(newLen: int, index: int, start: int, end: int):
     WindowDeltaRanks((if (enterRank < newLen) then enterRank else -1), leaveRank)
 }
 
+lemma singleInsertWindowDelta_ensures(newLen: int, index: int, start: int, end: int)
+  requires (newLen >= 1)
+  requires (0 <= index)
+  requires (index < newLen)
+  requires (0 <= start)
+  requires (start <= end)
+  ensures ((singleInsertWindowDelta(newLen, index, start, end).enterRank == -1) || ((0 <= singleInsertWindowDelta(newLen, index, start, end).enterRank) && (singleInsertWindowDelta(newLen, index, start, end).enterRank < newLen)))
+  ensures ((singleInsertWindowDelta(newLen, index, start, end).leaveRank == -1) || ((0 <= singleInsertWindowDelta(newLen, index, start, end).leaveRank) && (singleInsertWindowDelta(newLen, index, start, end).leaveRank < newLen)))
+{
+}
+
 ghost predicate StrictlyIncreasing(s: seq<int>)
 {
   forall i, j :: 0 <= i < j < |s| ==> s[i] < s[j]
@@ -33,6 +44,8 @@ method differenceRanks(len: int, start: int, stop: int, skipStart: int, skipEnd:
   requires (stop >= start)
   requires (skipStart >= 0)
   requires (skipEnd >= skipStart)
+  ensures forall i: int, j: int :: ((0 <= i) ==> (i < j) ==> (j < |res|) ==> (res[i] < res[j]))
+  ensures forall i: int :: ((0 <= i) ==> (i < |res|) ==> (((((0 <= res[i]) && (res[i] < len)) && (start <= res[i])) && (res[i] < stop)) && !(((res[i] >= skipStart) && (res[i] < skipEnd)))))
   ensures StrictlyIncreasing(res)
   ensures forall r :: r in res <==> (InWindow(r, start, stop, len) && !(skipStart <= r < skipEnd))
 {
@@ -64,6 +77,7 @@ method differenceRanks(len: int, start: int, stop: int, skipStart: int, skipEnd:
     out := (out + [rank]);
     rank := (rank + 1);
   }
+  assert forall i :: 0 <= i < |out| ==> out[i] in out;
   return out;
 }
 
@@ -73,8 +87,8 @@ method singleRemoveWindowDelta(oldLen: int, index: int, start: int, end: int) re
   requires (index < oldLen)
   requires (0 <= start)
   requires (start <= end)
-  ensures res.enterRank == -1 || (0 <= res.enterRank < oldLen - 1)
-  ensures res.leaveRank == -1 || (0 <= res.leaveRank < oldLen)
+  ensures ((res.enterRank == -1) || ((0 <= res.enterRank) && (res.enterRank < (oldLen - 1))))
+  ensures ((res.leaveRank == -1) || ((0 <= res.leaveRank) && (res.leaveRank < oldLen)))
 {
   var newLen := (oldLen - 1);
   if ((start == end) || (index >= end)) {

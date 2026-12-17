@@ -13,10 +13,13 @@ class SortedMap {
   var dirtyKeys: set<TKey>
 
   method get(key: TKey) returns (res: Option<TValue>)
+    ensures ((match res { case Some(_) => true case None => false }) <==> (key in this.map_))
+    ensures ((key in this.map_) ==> (match res { case Some(i_value) => (i_value == this.map_[key]) case None => false }))
   {
     return (if key in this.map_ then Some(this.map_[key]) else None);
   }
   method has(key: TKey) returns (res: bool)
+    ensures (res <==> (key in this.map_))
   {
     return (key in this.map_);
   }

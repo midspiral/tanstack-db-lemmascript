@@ -31,6 +31,18 @@ function compareSerializedValues(left: string, right: string): int
       0
 }
 
+lemma compareSerializedValues_ensures(left: string, right: string)
+  ensures (((compareSerializedValues(left, right) == -1) || (compareSerializedValues(left, right) == 0)) || (compareSerializedValues(left, right) == 1))
+  ensures ((compareSerializedValues(left, right) == -1) <==> JSStringLt(left, right))
+  ensures ((compareSerializedValues(left, right) == 1) <==> JSStringLt(right, left))
+  ensures ((compareSerializedValues(left, right) == 0) <==> (left == right))
+{
+  LemmaJSStringLtIrrefl(left);
+  LemmaJSStringLtTrichotomy(left, right);
+  if JSStringLt(left, right) { LemmaJSStringLtAsym(left, right); }
+  if JSStringLt(right, left) { LemmaJSStringLtAsym(right, left); }
+}
+
 lemma LemmaJSStringLtIrrefl(s: string)
   ensures !JSStringLt(s, s)
   decreases |s|
@@ -94,11 +106,8 @@ method binarySearch<T, TValue>(array_: seq<T>, value: TValue, comparator: (T, TV
   requires forall i: int, j: int :: ((0 <= i) ==> (i < j) ==> (j < |array_|) ==> (((comparator(array_[i], value) > 0) ==> (comparator(array_[j], value) > 0)) && ((comparator(array_[i], value) >= 0) ==> (comparator(array_[j], value) >= 0))))
   ensures (0 <= res)
   ensures (res <= |array_|)
-  ensures (res < |array_| && comparator(array_[res], value) == 0)
-       || ((forall i :: 0 <= i < res ==> comparator(array_[i], value) < 0)
-           && (forall i :: res <= i < |array_| ==> comparator(array_[i], value) > 0))
-  ensures (exists k :: 0 <= k < |array_| && comparator(array_[k], value) == 0)
-       ==> (res < |array_| && comparator(array_[res], value) == 0)
+  ensures (((res < |array_|) && (comparator(array_[res], value) == 0)) || ((forall i: int :: ((0 <= i) ==> (i < res) ==> (comparator(array_[i], value) < 0))) && forall i: int :: ((res <= i) ==> (i < |array_|) ==> (comparator(array_[i], value) > 0))))
+  ensures ((exists k: int :: (((0 <= k) && (k < |array_|)) && (comparator(array_[k], value) == 0))) ==> ((res < |array_|) && (comparator(array_[res], value) == 0)))
 {
   var low := 0;
   var high := |array_|;

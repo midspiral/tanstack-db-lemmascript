@@ -25,6 +25,8 @@ export function binarySearch<T, TValue = T>(
   //@ verify
   //@ requires forall(i: number, forall(j: number, (0 <= i && i < j && j < array.length) ==> ((comparator(array[i], value) > 0 ==> comparator(array[j], value) > 0) && (comparator(array[i], value) >= 0 ==> comparator(array[j], value) >= 0))))
   //@ ensures 0 <= \result && \result <= array.length
+  //@ ensures (\result < array.length && comparator(array[\result], value) == 0) || (forall(i: number, (0 <= i && i < \result) ==> comparator(array[i], value) < 0) && forall(i: number, (\result <= i && i < array.length) ==> comparator(array[i], value) > 0))
+  //@ ensures exists(k: number, 0 <= k && k < array.length && comparator(array[k], value) == 0) ==> (\result < array.length && comparator(array[\result], value) == 0)
   let low = 0
   let high = array.length
   while (low < high) {
@@ -257,6 +259,10 @@ function toCanonicalValue(
 
 function compareSerializedValues(left: string, right: string): number {
   //@ verify
+  //@ ensures \result == -1 || \result == 0 || \result == 1
+  //@ ensures (\result == -1) <==> (left < right)
+  //@ ensures (\result == 1) <==> (right < left)
+  //@ ensures (\result == 0) <==> (left == right)
   return left < right ? -1 : left > right ? 1 : 0
 }
 

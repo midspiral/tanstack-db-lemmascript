@@ -30,6 +30,10 @@ export function midpointDigits(a: number[], b: number[], hasB: boolean): number[
   //@ requires !hasB || forall(i: number, (0 <= i && i < b.length) ==> (0 <= b[i] && b[i] < 62))
   //@ requires !hasB || b.length == 0 || b[b.length - 1] > 0
   //@ requires !hasB || exists(k: number, 0 <= k && k <= a.length && k <= b.length && forall(j: number, (0 <= j && j < k) ==> a[j] == b[j]) && ((k == a.length && k < b.length) || (k < a.length && k < b.length && a[k] < b[k])))
+  //@ ensures \result.length > 0 && \result[\result.length - 1] > 0
+  //@ ensures forall(i: number, (0 <= i && i < \result.length) ==> (0 <= \result[i] && \result[i] < 62))
+  //@ ensures exists(k: number, 0 <= k && k <= a.length && k <= \result.length && forall(j: number, (0 <= j && j < k) ==> a[j] == \result[j]) && ((k == a.length && k < \result.length) || (k < a.length && k < \result.length && a[k] < \result[k])))
+  //@ ensures !hasB || exists(k: number, 0 <= k && k <= \result.length && k <= b.length && forall(j: number, (0 <= j && j < k) ==> \result[j] == b[j]) && ((k == \result.length && k < b.length) || (k < \result.length && k < b.length && \result[k] < b[k])))
   const prefix: number[] = []
   let idx = 0
   if (hasB) {

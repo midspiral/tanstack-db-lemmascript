@@ -24,6 +24,8 @@ export function findInsertPositionInArray<T>(
   //@ verify
   //@ requires forall(i: number, forall(j: number, (0 <= i && i < j && j < sortedArray.length) ==> (compareFn(sortedArray[i], value) >= 0 ==> compareFn(sortedArray[j], value) >= 0)))
   //@ ensures 0 <= \result && \result <= sortedArray.length
+  //@ ensures forall(i: number, (0 <= i && i < \result) ==> compareFn(sortedArray[i], value) < 0)
+  //@ ensures forall(i: number, (\result <= i && i < sortedArray.length) ==> compareFn(sortedArray[i], value) >= 0)
   let left = 0
   let right = sortedArray.length
 
