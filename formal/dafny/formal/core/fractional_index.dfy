@@ -11,22 +11,6 @@ function JSFloorDiv(a: int, b: int): int
     else -((a - 1) / (-b)) - 1
 }
 
-function headToIntLength(headCode: int): int
-  requires (((headCode >= 65) && (headCode <= 90)) || ((headCode >= 97) && (headCode <= 122)))
-{
-  if (headCode >= 97) then
-    (headCode - 95)
-  else
-    (92 - headCode)
-}
-
-lemma headToIntLength_ensures(headCode: int)
-  requires (((headCode >= 65) && (headCode <= 90)) || ((headCode >= 97) && (headCode <= 122)))
-  ensures (headToIntLength(headCode) >= 2)
-  ensures (headToIntLength(headCode) <= 27)
-{
-}
-
 function midDigit(digitA: int, digitB: int): int
   requires (0 <= digitA)
   requires ((digitA + 1) < digitB)
@@ -235,48 +219,6 @@ method midpointDigits(a: seq<int>, b: seq<int>, hasB: bool) returns (res: seq<in
   return prefix;
 }
 
-method findRightmostIncPos(digits: seq<int>) returns (res: int)
-  requires (|digits| >= 1)
-  requires forall j: int :: ((0 <= j) ==> (j < |digits|) ==> ((0 <= digits[j]) && (digits[j] < 62)))
-  ensures (-1 <= res)
-  ensures (res < |digits|)
-  ensures res == -1 ==> forall j :: 0 <= j < |digits| ==> digits[j] == 61
-  ensures res >= 0 ==> digits[res] < 61 && (forall j :: res < j < |digits| ==> digits[j] == 61)
-{
-  var i := (|digits| - 1);
-  while (i >= 0)
-    invariant -1 <= i < |digits|
-    invariant forall j :: i < j < |digits| ==> digits[j] == 61
-  {
-    if (digits[i] < 61) {
-      return i;
-    }
-    i := (i - 1);
-  }
-  return -1;
-}
-
-method findRightmostDecPos(digits: seq<int>) returns (res: int)
-  requires (|digits| >= 1)
-  requires forall j: int :: ((0 <= j) ==> (j < |digits|) ==> ((0 <= digits[j]) && (digits[j] < 62)))
-  ensures (-1 <= res)
-  ensures (res < |digits|)
-  ensures res == -1 ==> forall j :: 0 <= j < |digits| ==> digits[j] == 0
-  ensures res >= 0 ==> digits[res] > 0 && (forall j :: res < j < |digits| ==> digits[j] == 0)
-{
-  var i := (|digits| - 1);
-  while (i >= 0)
-    invariant -1 <= i < |digits|
-    invariant forall j :: i < j < |digits| ==> digits[j] == 0
-  {
-    if (digits[i] > 0) {
-      return i;
-    }
-    i := (i - 1);
-  }
-  return -1;
-}
-
 // =============================================================================
 // Full Base-62 Key Representation (Integer Part + Fractional Part) & Key Order
 // =============================================================================
@@ -291,7 +233,7 @@ ghost predicate ValidHead(h: int)
 ghost predicate ValidIntPart(h: int, digits: seq<int>)
 {
   ValidHead(h) &&
-  |digits| == headToIntLength(h) - 1 &&
+  |digits| == (if h >= 97 then h - 96 else 91 - h) &&
   (forall j :: 0 <= j < |digits| ==> ValidDigit(digits[j]))
 }
 

@@ -56,6 +56,8 @@ export default [
         },
       ],
       'import/no-cycle': `error`,
+      // Allow LemmaScript `//@ ...` verification annotations in shipping TS files.
+      '@stylistic/spaced-comment': [`error`, `always`, { markers: [`@`, `/`] }],
     },
   },
   // The oracle rules come from @tanstack/eslint-plugin-oracles; the settings

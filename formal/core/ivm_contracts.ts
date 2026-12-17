@@ -1,6 +1,11 @@
-// Verified LemmaScript contracts for @tanstack/db-ivm, emitted to Quint via
-// `lemmascript-quint check` (`formal/specs/ivm_contracts.contracts.qnt`) and
-// tested for adequacy via `lemmascript-quint mutate`.
+// Verified LemmaScript→Quint contract bridge for @tanstack/db-ivm, emitted to Quint via
+// `lemmascript-quint check` (`formal/core/ivm_contracts.contracts.qnt`) and tested for
+// contract adequacy via `lemmascript-quint mutate`.
+//
+// Why this bridge remains in `formal/core/`:
+//   `lemmascript-quint v0.1.2` does not yet emit contracts for optional types, generic
+//   higher-order functions, or class methods in our 6 in-place shipping files
+//   (see `LS_ISSUES.md` #11).
 
 export function outerDeltaTerm(aDelta: number, bBefore: number, bDelta: number): number {
   //@ verify

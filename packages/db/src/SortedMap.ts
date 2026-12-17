@@ -169,6 +169,7 @@ export class SortedMap<TKey extends string | number, TValue> {
    * @returns The value associated with the key, or undefined if not found
    */
   get(key: TKey): TValue | undefined {
+    //@ verify
     return this.map.get(key)
   }
 
@@ -197,6 +198,7 @@ export class SortedMap<TKey extends string | number, TValue> {
    * @returns True if the key exists, false otherwise
    */
   has(key: TKey): boolean {
+    //@ verify
     return this.map.has(key)
   }
 

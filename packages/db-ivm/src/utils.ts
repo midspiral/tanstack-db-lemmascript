@@ -5,6 +5,7 @@ import { isTemporal } from './hashing/temporal.js'
 // 32767 is the max for Chrome 14, all others are higher
 // TODO: investigate the performance of this and other approaches
 const chunkSize = 30000
+//@ skip
 export function chunkedArrayPush(array: Array<unknown>, other: Array<unknown>) {
   if (other.length <= chunkSize) {
     array.push(...other)
@@ -21,6 +22,9 @@ export function binarySearch<T, TValue = T>(
   value: TValue,
   comparator: (a: T, b: TValue) => number,
 ): number {
+  //@ verify
+  //@ requires forall(i: number, forall(j: number, (0 <= i && i < j && j < array.length) ==> ((comparator(array[i], value) > 0 ==> comparator(array[j], value) > 0) && (comparator(array[i], value) >= 0 ==> comparator(array[j], value) >= 0))))
+  //@ ensures 0 <= \result && \result <= array.length
   let low = 0
   let high = array.length
   while (low < high) {
@@ -41,6 +45,7 @@ export function binarySearch<T, TValue = T>(
  * Compares two keys (string | number) in a consistent, deterministic way.
  * Handles mixed types by ordering strings before numbers.
  */
+//@ skip
 export function compareKeys(a: string | number, b: string | number): number {
   if (typeof a !== typeof b) return typeof a === `string` ? -1 : 1
   if (a === b) return 0
@@ -74,6 +79,7 @@ type CanonicalValue =
  * established wire form. Values that need richer types use a reserved prefix
  * plus a structural, type-tagged encoding.
  */
+//@ skip
 export function serializeValue(value: unknown): string {
   if (isJsonSafeStructuralValue(value, new Set())) {
     return JSON.stringify(toStableJsonValue(value))
@@ -90,6 +96,7 @@ type JsonValue =
   | Array<JsonValue>
   | { [key: string]: JsonValue }
 
+//@ skip
 function isJsonSafeStructuralValue(
   value: unknown,
   ancestors: Set<object>,
@@ -132,6 +139,7 @@ function isJsonSafeStructuralValue(
   })
 }
 
+//@ skip
 function toStableJsonValue(value: unknown): JsonValue {
   if (
     value === null ||
@@ -156,6 +164,7 @@ function toStableJsonValue(value: unknown): JsonValue {
   )
 }
 
+//@ skip
 function toCanonicalValue(
   value: unknown,
   ancestors: Set<object>,
@@ -247,9 +256,11 @@ function toCanonicalValue(
 }
 
 function compareSerializedValues(left: string, right: string): number {
+  //@ verify
   return left < right ? -1 : left > right ? 1 : 0
 }
 
+//@ skip
 function withAcyclicValue<T>(
   value: object,
   ancestors: Set<object>,

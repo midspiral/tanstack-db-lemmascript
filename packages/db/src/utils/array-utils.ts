@@ -1,6 +1,7 @@
 import { compareKeys } from '@tanstack/db-ivm'
 
 /** Key order for descending pages, so no page needs a separate reverse pass. */
+//@ skip
 export function compareKeysReversed(
   a: string | number,
   b: string | number,
@@ -20,6 +21,9 @@ export function findInsertPositionInArray<T>(
   value: T,
   compareFn: (a: T, b: T) => number,
 ): number {
+  //@ verify
+  //@ requires forall(i: number, forall(j: number, (0 <= i && i < j && j < sortedArray.length) ==> (compareFn(sortedArray[i], value) >= 0 ==> compareFn(sortedArray[j], value) >= 0)))
+  //@ ensures 0 <= \result && \result <= sortedArray.length
   let left = 0
   let right = sortedArray.length
 

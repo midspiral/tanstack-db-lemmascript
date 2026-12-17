@@ -4,15 +4,37 @@ import fs from "node:fs";
 import path from "node:path";
 import { DB_ROOT, resolveLscCli, resolveLsqCli } from "./tooling.mjs";
 
-const DAFNY_TARGETS = [
+// Real shipping TypeScript files verified in-place (annotations-only `//@`, zero runtime edits)
+const INPLACE_DAFNY_TARGETS = [
   {
     ts: "packages/db-ivm/src/operators/fractional-index.ts",
     dfy: "formal/dafny/packages/db-ivm/src/operators/fractional-index.dfy",
   },
   {
-    ts: "formal/core/zset_algebra.ts",
-    dfy: "formal/dafny/formal/core/zset_algebra.dfy",
+    ts: "packages/db-ivm/src/utils.ts",
+    dfy: "formal/dafny/packages/db-ivm/src/utils.dfy",
   },
+  {
+    ts: "packages/db-ivm/src/operators/reduce.ts",
+    dfy: "formal/dafny/packages/db-ivm/src/operators/reduce.dfy",
+  },
+  {
+    ts: "packages/db/src/utils/array-utils.ts",
+    dfy: "formal/dafny/packages/db/src/utils/array-utils.dfy",
+  },
+  {
+    ts: "packages/db/src/SortedMap.ts",
+    dfy: "formal/dafny/packages/db/src/SortedMap.dfy",
+  },
+  {
+    ts: "packages/db/src/query/compiler/evaluators.ts",
+    dfy: "formal/dafny/packages/db/src/query/compiler/evaluators.dfy",
+  },
+];
+
+// Minimal gap models kept only for algorithms/contracts currently blocked in-place
+// by `lsc v0.6.18` / `lemmascript-quint v0.1.2` (each tied to `LS_ISSUES.md`)
+const GAP_DAFNY_TARGETS = [
   {
     ts: "formal/core/fractional_index.ts",
     dfy: "formal/dafny/formal/core/fractional_index.dfy",
@@ -25,6 +47,13 @@ const DAFNY_TARGETS = [
     ts: "formal/core/ivm_contracts.ts",
     dfy: "formal/dafny/formal/core/ivm_contracts.dfy",
   },
+];
+
+const DAFNY_TARGETS = [...INPLACE_DAFNY_TARGETS, ...GAP_DAFNY_TARGETS];
+
+// Standalone mathematical Dafny theory (unbounded Z-set / IVM differential algebra)
+const DAFNY_THEORIES = [
+  "formal/dafny/theories/ivm_zset_algebra.dfy",
 ];
 
 const POSITIVE_SPECS = [
@@ -108,7 +137,8 @@ function run(cmd, args, opts = {}) {
 function auditZeroAssumes() {
   console.log("\n=== Auditing zero assumes / axioms / verify-false across formal/dafny ===");
   const forbidden = /\b(assume|expect)\b|\{:axiom\}|\{:verify\s+false\}/;
-  for (const { dfy } of DAFNY_TARGETS) {
+  const allDfy = [...DAFNY_TARGETS.map((t) => t.dfy), ...DAFNY_THEORIES];
+  for (const dfy of allDfy) {
     const abs = path.join(DB_ROOT, dfy);
     const lines = fs.readFileSync(abs, "utf8").split("\n");
     lines.forEach((line, idx) => {
@@ -118,7 +148,7 @@ function auditZeroAssumes() {
       }
     });
   }
-  console.log(`Checked ${DAFNY_TARGETS.length} proof files: 0 assumes, 0 axioms, 0 {:verify false}.`);
+  console.log(`Checked ${allDfy.length} proof files: 0 assumes, 0 axioms, 0 {:verify false}.`);
 }
 
 function cleanupApalache() {
@@ -135,6 +165,11 @@ function cmdDafny() {
     run(process.execPath, [lsc, "gen-check", "--backend=dafny", ts], {
       label: `lsc gen-check ${ts}`,
     });
+    run("dafny", ["verify", dfy], {
+      label: `dafny verify ${dfy}`,
+    });
+  }
+  for (const dfy of DAFNY_THEORIES) {
     run("dafny", ["verify", dfy], {
       label: `dafny verify ${dfy}`,
     });

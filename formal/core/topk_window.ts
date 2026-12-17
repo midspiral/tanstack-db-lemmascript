@@ -1,26 +1,13 @@
-// Pure executable model of @tanstack/db-ivm's binarySearch (`utils.ts:19-38`),
-// TopK window `difference` (`topKState.ts:75-91`), `moveTopK` (`topKWithFractionalIndex.ts:124-143`),
+// Pure executable model of @tanstack/db-ivm's TopK window `difference`
+// (`topKState.ts:75-91`), `moveTopK` (`topKWithFractionalIndex.ts:124-143`),
 // and single-row `#change` (`topKWithFractionalIndex.ts:280-315`).
-
-// Mirrors `binarySearch` in packages/db-ivm/src/utils.ts:19-38
-export function binarySearchInt(arr: number[], target: number): number {
-  //@ verify
-  //@ requires forall(i: number, forall(j: number, (0 <= i && i < j && j < arr.length) ==> arr[i] <= arr[j]))
-  //@ ensures 0 <= \result && \result <= arr.length
-  let low = 0
-  let high = arr.length
-  while (low < high) {
-    const mid = Math.floor((low + high) / 2)
-    if (arr[mid] < target) {
-      low = mid + 1
-    } else if (arr[mid] > target) {
-      high = mid
-    } else {
-      return mid
-    }
-  }
-  return low
-}
+//
+// Why this model remains in `formal/core/`:
+//   `binarySearch` and `findInsertPositionInArray` are verified directly in-place on
+//   `packages/db-ivm/src/utils.ts` and `packages/db/src/utils/array-utils.ts`.
+//   `difference()` and `#change()` are currently blocked in-place by `lsc v0.6.18`'s
+//   omitted `for`-init restriction and user-typed array/class method-call lowering
+//   (see `LS_ISSUES.md` #7–#9).
 
 // Mirrors `difference(sorted, start, stop, skipStart, skipEnd)` in topKState.ts:75-91
 // Emits every rank in `[max(0, start), min(stop, len))` that is NOT in `[skipStart, skipEnd)`.
@@ -80,9 +67,7 @@ export function singleInsertWindowDelta(
 // Mirrors `TopKWithFractionalIndexOperator.#change` single-row remove emission indices (lines 306-315)
 // After removing at `index` from `sorted` of length `oldLen` (leaving `newLen = oldLen - 1`),
 // `enterRank` is a rank in the NEW array (`end - 1` if `< newLen`),
-// `leaveOldRank` is the rank in the OLD array that leaves the window (`index` if `index >= start`, else `start`!).
-// Wait: check line 310-312 of topKWithFractionalIndex.ts:
-//   after `sorted.splice(index, 1)`: when `index < start`, `sorted[start - 1]` IS old `sorted[start]`!
+// `leaveRank` is the rank in the OLD array that leaves the window (`index` if `index >= start`, else `start`).
 export function singleRemoveWindowDelta(
   oldLen: number,
   index: number,
@@ -95,11 +80,7 @@ export function singleRemoveWindowDelta(
   if (start === end || index >= end) {
     return { enterRank: -1, leaveRank: -1 }
   }
-  // `enterRank` is in NEW array coordinates (old rank `end` shifted down to `end - 1`)
   const enterRank = end - 1 < newLen ? end - 1 : -1
-  // `leaveRank` in OLD array coordinates:
-  // if index < start, old sorted[start] (which moved to new sorted[start - 1]) leaves, iff start < oldLen!
-  // if index >= start, `removed` (old sorted[index]) leaves!
   let leaveRank = -1
   if (index < start) {
     if (start - 1 < newLen) {

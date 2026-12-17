@@ -31,6 +31,8 @@ export { isCaseWhenConditionTrue }
  * - null (UNKNOWN) → false (exclude row, matching SQL behavior)
  */
 export function toBooleanPredicate(result: boolean | null): boolean {
+  //@ verify
+  //@ ensures \result == (result === true)
   return result === true
 }
 

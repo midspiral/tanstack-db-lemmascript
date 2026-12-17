@@ -10,10 +10,12 @@ import type { IStreamBuilder, KeyValue } from '../types.js'
 
 /** The key identity of a Map: SameValueZero, so NaN equals NaN. */
 function sameOutput(left: unknown, right: unknown): boolean {
+  //@ verify
   return left === right || (left !== left && right !== right)
 }
 
 /** The value a Map stores as a key: -0 becomes 0. */
+//@ skip
 function asMapKey<T>(value: T): T {
   return (value === 0 ? 0 : value) as T
 }
@@ -21,6 +23,7 @@ function asMapKey<T>(value: T): T {
 /**
  * Base operator for reduction operations (version-free)
  */
+//@ skip
 export class ReduceOperator<K, V1, V2> extends UnaryOperator<[K, V1], [K, V2]> {
   // Reduce never reads presence, so its indexes skip that bookkeeping.
   #index: Index<K, V1>
@@ -155,6 +158,7 @@ export type ReduceOptions = {
 /**
  * Reduces the elements in the stream by key (version-free)
  */
+//@ skip
 export function reduce<
   KType extends (T extends KeyValue<infer K, infer _V> ? K : never),
   V1Type extends (T extends KeyValue<KType, infer V> ? V : never),

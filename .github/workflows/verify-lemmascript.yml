@@ -2,7 +2,7 @@ name: Verify TanStack/db (LemmaScript + Quint)
 
 on:
   push:
-    branches: [lemmascript]
+    branches: [lemmascript, 'lemmascript-*']
   pull_request:
     branches: [lemmascript, main]
   workflow_dispatch:
@@ -39,14 +39,23 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
+      # IMPORTANT: Must run AFTER setup-dafny-action (which prepends Node 16 to PATH)
+      # and BEFORE pnpm/action-setup (pnpm v11 requires Node >= 22.13).
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
           node-version: '24'
           package-manager-cache: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Check tool versions
+        run: |
+          node -v
+          pnpm -v
+          dafny --version
+          java -version
 
       - name: Install and build @tanstack/db-ivm
         run: |
@@ -78,7 +87,7 @@ jobs:
       - name: Install Quint CLI
         run: npm install --global @informalsystems/quint@${{ env.QUINT_VERSION }}
 
-      - name: Verify LemmaScript/Dafny proofs (gen-check + dafny verify + zero-assume audit)
+      - name: Verify LemmaScript/Dafny proofs (6 in-place shipping targets + 3 gap models + theory + zero-assume audit)
         env:
           LEMMASCRIPT_ROOT: ${{ github.workspace }}/.tooling/LemmaScript
           LEMMASCRIPT_QUINT_ROOT: ${{ github.workspace }}/.tooling/lemmascript-quint

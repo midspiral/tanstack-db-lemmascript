@@ -1,17 +1,18 @@
-// Pure base-62 fractional indexing model matching `packages/db-ivm/src/operators/fractional-index.ts`.
+// Pure base-62 fractional midpoint model for `midpoint()` in
+// `packages/db-ivm/src/operators/fractional-index.ts:29-42`.
+//
+// Why this model remains in `formal/core/`:
+//   `integerLength`, `getIntegerPart`, `incrementInteger`, and `decrementInteger`
+//   are verified directly in-place on `packages/db-ivm/src/operators/fractional-index.ts`.
+//   Only `midpoint` (and transitively `generateKeyBetween`) is currently blocked in-place
+//   because `lsc v0.6.18` lowers JS out-of-bounds `a[n] || ZERO` as unchecked `[a[n]]`
+//   (see `LS_ISSUES.md` #1).
+//
 // Digits are base-62 values in 0..61 (mapping 1-to-1 and order-preservingly to ASCII
 // '0'-'9' (48..57), 'A'-'Z' (65..90), 'a'-'z' (97..122)).
-// Proves unbounded validity and strict ordering: a < generateKeyBetween(a, b) < b!
+// Proves unbounded validity and strict ordering: a < midpoint(a, b) < b in ASCII order.
 
-export function headToIntLength(headCode: number): number {
-  //@ verify
-  //@ requires (headCode >= 65 && headCode <= 90) || (headCode >= 97 && headCode <= 122)
-  //@ ensures \result >= 2 && \result <= 27
-  return headCode >= 97 ? headCode - 95 : 92 - headCode
-}
-
-// Mirrors `midpoint(a, b)` in packages/db-ivm/src/operators/fractional-index.ts:17-30
-// Base-62 digit rounding: `Math.round(0.5 * (digitA + digitB))` == `(digitA + digitB + 1) / 2` in integer math!
+// Base-62 digit rounding: `Math.round(0.5 * (digitA + digitB))` == `Math.floor((digitA + digitB + 1) / 2)`
 export function midDigit(digitA: number, digitB: number): number {
   //@ verify
   //@ requires 0 <= digitA && digitA + 1 < digitB && digitB <= 62
@@ -73,38 +74,4 @@ export function midpointDigits(a: number[], b: number[], hasB: boolean): number[
   }
   prefix.push(midDigit(tailA, 62))
   return prefix
-}
-
-// Mirrors `incrementInteger` carry-propagation loop (fractional-index.ts:32-44) on the payload digits
-// Returns the index `pos` of the rightmost digit < 61, or -1 if all digits are 61 (overflows into head).
-export function findRightmostIncPos(digits: number[]): number {
-  //@ verify
-  //@ requires digits.length >= 1
-  //@ requires forall(j: number, (0 <= j && j < digits.length) ==> (0 <= digits[j] && digits[j] < 62))
-  //@ ensures -1 <= \result && \result < digits.length
-  let i = digits.length - 1
-  while (i >= 0) {
-    if (digits[i] < 61) {
-      return i
-    }
-    i = i - 1
-  }
-  return -1
-}
-
-// Mirrors `decrementInteger` borrow-propagation loop (fractional-index.ts:46-58) on the payload digits
-// Returns the index `pos` of the rightmost digit > 0, or -1 if all digits are 0 (underflows into head).
-export function findRightmostDecPos(digits: number[]): number {
-  //@ verify
-  //@ requires digits.length >= 1
-  //@ requires forall(j: number, (0 <= j && j < digits.length) ==> (0 <= digits[j] && digits[j] < 62))
-  //@ ensures -1 <= \result && \result < digits.length
-  let i = digits.length - 1
-  while (i >= 0) {
-    if (digits[i] > 0) {
-      return i
-    }
-    i = i - 1
-  }
-  return -1
 }
