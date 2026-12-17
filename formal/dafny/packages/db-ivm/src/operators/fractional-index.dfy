@@ -277,20 +277,24 @@ lemma LemmaJSStringLtCommonPrefix(p: string, a: string, b: string)
 
 lemma LemmaJSStringLtAtDiff(a: string, b: string, k: int)
   requires 0 <= k < |a| && k < |b|
-  requires a[..k] == b[..k]
+  requires forall j :: 0 <= j < k ==> a[j] == b[j]
   requires a[k] < b[k]
   ensures JSStringLt(a, b)
+  decreases k
 {
-  assert a == a[..k] + a[k..];
-  assert b == b[..k] + b[k..];
-  assert JSStringLt(a[k..], b[k..]);
-  LemmaJSStringLtCommonPrefix(a[..k], a[k..], b[k..]);
+  if k == 0 {
+  } else {
+    assert a[0] == b[0];
+    assert forall j :: 0 <= j < k - 1 ==> a[1..][j] == b[1..][j];
+    assert a[1..][k - 1] < b[1..][k - 1];
+    LemmaJSStringLtAtDiff(a[1..], b[1..], k - 1);
+  }
 }
 
 lemma LemmaJSStringLtFirstDiff(a: string, b: string) returns (k: int)
   requires JSStringLt(a, b)
   ensures 0 <= k <= |a| && k <= |b|
-  ensures a[..k] == b[..k]
+  ensures forall j :: 0 <= j < k ==> a[j] == b[j]
   ensures (k == |a| && k < |b|) || (k < |a| && k < |b| && a[k] < b[k])
   decreases |a|
 {
@@ -301,8 +305,6 @@ lemma LemmaJSStringLtFirstDiff(a: string, b: string) returns (k: int)
   } else {
     var k' := LemmaJSStringLtFirstDiff(a[1..], b[1..]);
     k := k' + 1;
-    assert a[..k] == [a[0]] + a[1..][..k'];
-    assert b[..k] == [b[0]] + b[1..][..k'];
   }
 }
 
@@ -323,51 +325,46 @@ lemma LemmaDigitValOrder(a: char, b: char)
 lemma LemmaIncrementNoKeyBetweenSameHead(x: string, r: string, i: int, d: int, y: string)
   requires ValidIntKey(x) && ValidIntKey(r) && ValidIntKey(y)
   requires 1 <= i < |x| && |r| == |x|
-  requires r[..i] == x[..i]
-  requires 0 < d < 62 && DigitVal(x[i]) + 1 == d && r[i] == DIGITS[d]
+  requires forall j :: 0 <= j < i ==> r[j] == x[j]
+  requires 0 < d < 62 && DigitVal(x[i]) + 1 == d && DigitVal(r[i]) == d
   requires forall j :: i < j < |x| ==> x[j] == 'z' && r[j] == '0'
   requires JSStringLt(x, y)
   ensures y == r || JSStringLt(r, y)
 {
-  LemmaDigitsAt(d);
   var k := LemmaJSStringLtFirstDiff(x, y);
   if k == 0 {
-    assert x[0] < y[0];
     assert r[0] == x[0] < y[0];
     LemmaJSStringLtAtDiff(r, y, 0);
   } else {
-    assert y[0] == x[0] == r[0];
-    assert |y| == |x| == |r|;
+    assert y[0] == x[0] == r[0] && |y| == |x| == |r|;
     assert k < |x| && x[k] < y[k];
     if k < i {
-      assert r[..k] == x[..k] == y[..k];
+      assert forall j :: 0 <= j < k ==> r[j] == y[j];
       assert r[k] == x[k] < y[k];
       LemmaJSStringLtAtDiff(r, y, k);
     } else if k == i {
-      assert r[..i] == y[..i];
+      assert forall j :: 0 <= j < i ==> r[j] == y[j];
       LemmaDigitValOrder(x[i], y[i]);
       LemmaDigitValOrder(r[i], y[i]);
-      assert DigitVal(x[i]) < DigitVal(y[i]);
-      assert d <= DigitVal(y[i]);
       if DigitVal(y[i]) > d {
         assert r[i] < y[i];
         LemmaJSStringLtAtDiff(r, y, i);
       } else {
         assert y[i] == r[i];
+        assert forall j :: 0 <= j <= i ==> r[j] == y[j];
         if y != r {
           LemmaJSStringLtTrichotomy(r, y);
           if JSStringLt(y, r) {
             var m := LemmaJSStringLtFirstDiff(y, r);
             assert m > i && m < |r|;
+            assert IsDigitChar(y[m]);
             assert y[m] < r[m] == '0';
             assert false;
           }
         }
       }
     } else {
-      assert x[k] == 'z';
-      assert IsDigitChar(y[k]);
-      assert y[k] <= 'z';
+      assert x[k] == 'z' && IsDigitChar(y[k]) && y[k] <= 'z';
       assert false;
     }
   }
@@ -384,6 +381,7 @@ lemma LemmaIncrementExactSuccessorSameHead(x: string, r: string, i: int, d: int)
 {
   LemmaDigitsAt(d);
   LemmaDigitValOrder(x[i], r[i]);
+  assert forall j :: 0 <= j < i ==> x[j] == r[j];
   assert x[i] < r[i];
   LemmaJSStringLtAtDiff(x, r, i);
   forall y | ValidIntKey(y) && JSStringLt(x, y)
@@ -437,13 +435,12 @@ lemma LemmaIncrementExactSuccessorNextHead(x: string, r: string)
 lemma LemmaDecrementNoKeyBetweenSameHead(x: string, r: string, i: int, d: int, y: string)
   requires ValidIntKey(x) && ValidIntKey(r) && ValidIntKey(y)
   requires 1 <= i < |x| && |r| == |x|
-  requires r[..i] == x[..i]
-  requires 0 <= d < 61 && DigitVal(x[i]) - 1 == d && r[i] == DIGITS[d]
+  requires forall j :: 0 <= j < i ==> r[j] == x[j]
+  requires 0 <= d < 61 && DigitVal(x[i]) - 1 == d && DigitVal(r[i]) == d
   requires forall j :: i < j < |x| ==> x[j] == '0' && r[j] == 'z'
   requires JSStringLt(y, x)
   ensures y == r || JSStringLt(y, r)
 {
-  LemmaDigitsAt(d);
   var k := LemmaJSStringLtFirstDiff(y, x);
   if k == 0 {
     assert y[0] < x[0] == r[0];
@@ -452,15 +449,13 @@ lemma LemmaDecrementNoKeyBetweenSameHead(x: string, r: string, i: int, d: int, y
     assert y[0] == x[0] == r[0] && |y| == |x| == |r|;
     assert k < |x| && y[k] < x[k];
     if k < i {
-      assert y[..k] == x[..k] == r[..k];
+      assert forall j :: 0 <= j < k ==> y[j] == r[j];
       assert y[k] < x[k] == r[k];
       LemmaJSStringLtAtDiff(y, r, k);
     } else if k == i {
-      assert y[..i] == r[..i];
+      assert forall j :: 0 <= j < i ==> y[j] == r[j];
       LemmaDigitValOrder(y[i], x[i]);
       LemmaDigitValOrder(y[i], r[i]);
-      assert DigitVal(y[i]) < DigitVal(x[i]);
-      assert DigitVal(y[i]) <= d;
       if DigitVal(y[i]) < d {
         assert y[i] < r[i];
         LemmaJSStringLtAtDiff(y, r, i);
@@ -472,16 +467,14 @@ lemma LemmaDecrementNoKeyBetweenSameHead(x: string, r: string, i: int, d: int, y
           if JSStringLt(r, y) {
             var m := LemmaJSStringLtFirstDiff(r, y);
             assert m > i && m < |r|;
-            assert IsDigitChar(y[m]);
-            assert y[m] <= 'z';
+            assert IsDigitChar(y[m]) && y[m] <= 'z';
             assert 'z' == r[m] < y[m];
             assert false;
           }
         }
       }
     } else {
-      assert IsDigitChar(y[k]);
-      assert '0' <= y[k];
+      assert IsDigitChar(y[k]) && '0' <= y[k];
       assert y[k] < x[k] == '0';
       assert false;
     }
@@ -499,6 +492,7 @@ lemma LemmaDecrementExactPredecessorSameHead(x: string, r: string, i: int, d: in
 {
   LemmaDigitsAt(d);
   LemmaDigitValOrder(r[i], x[i]);
+  assert forall j :: 0 <= j < i ==> r[j] == x[j];
   assert r[i] < x[i];
   LemmaJSStringLtAtDiff(r, x, i);
   forall y | ValidIntKey(y) && JSStringLt(y, x)
