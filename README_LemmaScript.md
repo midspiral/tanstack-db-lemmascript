@@ -3,7 +3,7 @@
 Formal verification and adversarial bug-finding suite for [`TanStack/db`](https://github.com/TanStack/db) (`@tanstack/db-ivm` differential dataflow engine & `@tanstack/db` live query compiler), combining:
 
 1. **In-place unbounded deductive proofs** in **LemmaScript (`lsc`) + Dafny 4.11** directly on **6 unmodified shipping TypeScript modules** across both `packages/db-ivm/src/**` and `packages/db/src/**` (annotations-only `//@`, zero runtime edits),
-2. **Unbounded Dafny algebraic theory & minimal gap models**: a standalone mathematical theory of Z-set differential algebra (`formal/dafny/theories/ivm_zset_algebra.dfy`) plus 3 trimmed `formal/core/` files strictly covering algorithms/contracts currently blocked in-place by `lsc v0.6.18` / `lemmascript-quint v0.1.2` (each cross-referenced 1-to-1 in **[`LS_ISSUES.md`](LS_ISSUES.md)**),
+2. **Unbounded Dafny algebraic theory & minimal gap models**: a standalone mathematical theory of Z-set differential algebra (`formal/dafny/theories/ivm_zset_algebra.dfy`) plus 3 trimmed `formal/core/` files strictly covering algorithms/contracts currently blocked in-place by `lsc v0.6.22` / `lemmascript-quint v0.1.2` (each cross-referenced 1-to-1 in **[`LS_ISSUES.md`](LS_ISSUES.md)**),
 3. **Exhaustive model checking** in **Quint + TLC** (with contract-to-Quint emission via `lemmascript-quint`, 3 TLC negative controls, and **100% contract mutation kill rate** via `lemmascript-quint mutate`), and
 4. **Live Model-Based Testing (`runQuintMBT`)** driving **400 Quint-generated traces** directly against the unmodified shipping `@tanstack/db-ivm` build (`packages/db-ivm/dist/esm/index.js`).
 

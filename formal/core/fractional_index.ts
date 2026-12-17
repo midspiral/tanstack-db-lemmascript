@@ -5,7 +5,7 @@
 //   `integerLength`, `getIntegerPart`, `incrementInteger`, and `decrementInteger`
 //   are verified directly in-place on `packages/db-ivm/src/operators/fractional-index.ts`.
 //   Only `midpoint` (and transitively `generateKeyBetween`) is currently blocked in-place
-//   because `lsc v0.6.18` lowers JS out-of-bounds `a[n] || ZERO` as unchecked `[a[n]]`
+//   because `lsc v0.6.22` lowers JS out-of-bounds `a[n] || ZERO` as unchecked `[a[n]]`
 //   (see `LS_ISSUES.md` #1).
 //
 // Digits are base-62 values in 0..61 (mapping 1-to-1 and order-preservingly to ASCII

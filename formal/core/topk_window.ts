@@ -5,7 +5,7 @@
 // Why this model remains in `formal/core/`:
 //   `binarySearch` and `findInsertPositionInArray` are verified directly in-place on
 //   `packages/db-ivm/src/utils.ts` and `packages/db/src/utils/array-utils.ts`.
-//   `difference()` and `#change()` are currently blocked in-place by `lsc v0.6.18`'s
+//   `difference()` and `#change()` are currently blocked in-place by `lsc v0.6.22`'s
 //   omitted `for`-init restriction and user-typed array/class method-call lowering
 //   (see `LS_ISSUES.md` #7–#9).
 

@@ -33,7 +33,7 @@ const INPLACE_DAFNY_TARGETS = [
 ];
 
 // Minimal gap models kept only for algorithms/contracts currently blocked in-place
-// by `lsc v0.6.18` / `lemmascript-quint v0.1.2` (each tied to `LS_ISSUES.md`)
+// by `lsc v0.6.22` / `lemmascript-quint v0.1.2` (each tied to `LS_ISSUES.md`)
 const GAP_DAFNY_TARGETS = [
   {
     ts: "formal/core/fractional_index.ts",

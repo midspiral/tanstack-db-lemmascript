@@ -4,7 +4,7 @@ Chronological engineering log of the formal verification and bug hunt on `TanSta
 
 ## Environment
 - Target repo: `TanStack/db` (`packages/db-ivm` + `packages/db`), active GitHub repo (`AGENTS.md`, `@tanstack/oracles`).
-- Tooling: `LemmaScript` (`lsc v0.6.18`), `Dafny 4.11.0`, `lemmascript-quint v0.1.2`, `Quint 0.32.0`, `TLC 2.19`, `Node.js v26.12.1`, `pnpm 11.1.0`.
+- Tooling: `LemmaScript` (`lsc v0.6.22`), `Dafny 4.11.0`, `lemmascript-quint v0.1.2`, `Quint 0.32.0`, `TLC 2.19`, `Node.js v26.12.1`, `pnpm 11.1.0`.
 - Policy: zero runtime edits to shipping `packages/**` (annotations-only `//@` comments on 6 shipping files; `package.json` untouched). All proofs strictly additions-only (`lsc gen-check --backend=dafny`), zero `assume` / `expect` / `{:axiom}` / `{:verify false}`.
 
 ## Phase 1: In-Place LemmaScript/Dafny Proofs on Shipping Code (**75 VCs**, 6 shipping files) + Algebraic Theory (**36 VCs**) + Minimal Gap Models (**36 VCs**)
@@ -28,7 +28,7 @@ Chronological engineering log of the formal verification and bug hunt on `TanSta
    - `formal/core/fractional_index.ts` (**20 VCs**): `midDigit`, `midpointDigits`, `Thm_MidpointPreservesKeyOrder` (`LS_ISSUES.md` #1).
    - `formal/core/topk_window.ts` (**10 VCs**): `differenceRanks` + `Thm_MoveWindowExact`, `singleInsertWindowDelta` / `singleRemoveWindowDelta` + `Thm_SingleInsertWindowExact` / `Thm_SingleRemoveWindowExact` (`LS_ISSUES.md` #7–#9).
    - `formal/core/ivm_contracts.ts` (**6 VCs**): `lemmascript-quint` contract bridge (`LS_ISSUES.md` #11).
-10. Documented all 12 concrete in-place limitations of `lsc v0.6.18` and `lemmascript-quint v0.1.2` in [`LS_ISSUES.md`](LS_ISSUES.md).
+10. Documented all 12 concrete in-place limitations of `lsc v0.6.22` and `lemmascript-quint v0.1.2` in [`LS_ISSUES.md`](LS_ISSUES.md).
 
 ## Phase 2: Quint + Exhaustive TLC + Negative Controls + Contract Mutation + Live MBT
 1. **`formal/specs/ivm_join_distinct.qnt`** (imports `ivm_contracts.contracts.qnt`):

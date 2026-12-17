@@ -1,6 +1,6 @@
 # LemmaScript & lemmascript-quint In-Place Verification Limitations (`TanStack/db`)
 
-This document records concrete limitations and bugs encountered in `LemmaScript` (`lsc v0.6.18`) and `lemmascript-quint` (`v0.1.2`) while attempting strictly annotations-only, in-place verification directly on shipping `packages/db-ivm/src/**` and `packages/db/src/**` files in `TanStack/db` (base commit `191f411`).
+This document records concrete limitations and bugs encountered in `LemmaScript` (`lsc v0.6.22`) and `lemmascript-quint` (`v0.1.2`) while attempting strictly annotations-only, in-place verification directly on shipping `packages/db-ivm/src/**` and `packages/db/src/**` files in `TanStack/db` (base commit `191f411`).
 
 Every item below was reproduced directly on unmodified shipping TypeScript code (with only `//@ verify` / `//@ skip` comments added).
 

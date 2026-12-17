@@ -1,6 +1,6 @@
 # LemmaScript Verification Candidates — `TanStack/db`
 
-Survey of high-leverage algorithmic modules in `@tanstack/db-ivm` and `@tanstack/db`. See [`LS_ISSUES.md`](LS_ISSUES.md) for concrete `lsc v0.6.18` / `lemmascript-quint v0.1.2` limitations encountered on skipped functions/modules.
+Survey of high-leverage algorithmic modules in `@tanstack/db-ivm` and `@tanstack/db`. See [`LS_ISSUES.md`](LS_ISSUES.md) for concrete `lsc v0.6.22` / `lemmascript-quint v0.1.2` limitations encountered on skipped functions/modules.
 
 | Module | Functions / Algorithms | Strategy | Status | Notes |
 |---|---|---|---|---|
