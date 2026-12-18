@@ -55,7 +55,9 @@ Every item below was reproduced directly on unmodified shipping TypeScript code 
 
 ---
 
-## 4. Class field named `keys` mis-capitalized to `this.Keys` in Dafny
+## 4. ~~Class field named `keys` mis-capitalized to `this.Keys` in Dafny~~ *(Fixed in `LemmaScript` PR #538 & #539)*
+
+- **Status:** **Fixed** on `LemmaScript/main` (`2eb684f` + `25bdda5`, PR #538 for class field `keys`/`size`/`length` projection and PR #539 for signed two's-complement `BitXor`). `BNode.indexOf`, `BNode.maxKey`, `BNode.minKey`, and `BNode.pairAt` in `packages/db/src/utils/btree.ts` now verify in-place (**8 VCs, 0 errors**). Remaining `BNode` methods (`minPair`, `maxPair`, `get`, `getPairOrNextLower`, `getPairOrNextHigher`) are still blocked by #9 (sibling `this.method()` calls) and bitwise `~i`.
 
 - **Shipping file:** `packages/db/src/utils/btree.ts:170,185,191,211,216` (`class BNode<K, V>`).
 - **Shipping code:**
@@ -204,3 +206,16 @@ Every item below was reproduced directly on unmodified shipping TypeScript code 
   '@stylistic/spaced-comment': [`error`, `always`, { markers: [`@`, `/`] }],
   ```
 - **Suggested improvement in `lsc`:** Warn when `// @ verify` / `// @ skip` is detected (or accept optional whitespace between `//` and `@`).
+
+---
+
+## 13. Newly encountered blockers while expanding in-place verification
+
+- **Generic `interface` type params dropped + keyword escaping + string-union coercion in ternary (`packages/db/src/query/live/utils.ts:166-194`, `reconcileChangesForD2`):**
+  - `export interface ChangeMessage<T, TKey>` emits `datatype ChangeMessage = ...` (0 type params) while the method signature uses `ChangeMessage<object, TKey>` (2 type params).
+  - `T extends object` erases `T` to `object`, escaped to `object_` in `map<TKey, object_>` but left unescaped in `ChangeMessage<object, TKey>`.
+  - `{ type: "insert", ... }` inside a ternary emits raw `"insert"` instead of the `OperationType.insert` constructor.
+- **`Map.keys()` iterator unsupported (`packages/db/src/query/live/subset-demand-controller.ts:289-303`, `equalKeySets`/`intersects`; `packages/db/src/utils/index-optimization.ts:94-116`, `intersectSets`/`unionSets`):**
+  - `[...left.keys()].every(...)` / `.some(...)` fails with `Unsupported Dafny method call: .keys() on map` (even though `SetToSeq(m.Keys)` already exists in `lsc`).
+- **Transitive unrepresentable imported TS types (`packages/db/src/query/optimizer.ts:345-365`, `getNullableJoinSources`):**
+  - Importing `QueryIR` drags in transitive types emitted verbatim as invalid Dafny `type` names (`StandardSchemaV1.Options`, `{ [x: string]: {} & import(...).RefProxy`, `CollectionSourceRef | QueryRef`).
