@@ -236,6 +236,8 @@ export const VIRTUAL_PROP_NAMES = [
  * @internal
  */
 export function isVirtualPropName(name: string): boolean {
+  //@ verify
+  //@ ensures \result <==> (name === "$hasPendingWrites" || name === "$origin" || name === "$key" || name === "$collectionId")
   return VIRTUAL_PROP_NAMES.includes(name as any)
 }
 
@@ -244,5 +246,7 @@ export function isVirtualPropName(name: string): boolean {
  * @internal
  */
 export function hasVirtualPropPath(path: Array<string>): boolean {
+  //@ verify
+  //@ ensures \result <==> exists (i: int, 0 <= i && i < path.length && (path[i] === "$hasPendingWrites" || path[i] === "$origin" || path[i] === "$key" || path[i] === "$collectionId"))
   return path.some((segment) => isVirtualPropName(segment))
 }

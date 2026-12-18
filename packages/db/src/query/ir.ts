@@ -228,6 +228,10 @@ export class PropRef<T = any> extends BaseExpression<T> {
 
 /** Returns an explicitly declared source alias without inferring from the path. */
 export function getPropRefSourceAlias(ref: PropRef): string | undefined {
+  //@ verify
+  //@ requires ref.path.length > 0
+  //@ ensures \result !== undefined ==> (ref.sourceAlias !== undefined && ref.path[0] === ref.sourceAlias)
+  //@ ensures \result === undefined ==> (ref.sourceAlias === undefined || ref.path[0] !== ref.sourceAlias)
   return ref.sourceAlias !== undefined && ref.path[0] === ref.sourceAlias
     ? ref.sourceAlias
     : undefined
@@ -235,6 +239,10 @@ export function getPropRefSourceAlias(ref: PropRef): string | undefined {
 
 /** Returns the property path after removing only explicit source qualification. */
 export function getPropRefPropertyPath(ref: PropRef): Array<string> {
+  //@ verify
+  //@ requires ref.path.length > 0
+  //@ ensures getPropRefSourceAlias(ref) === undefined ==> \result === ref.path
+  //@ ensures getPropRefSourceAlias(ref) !== undefined ==> \result.length === ref.path.length - 1
   return getPropRefSourceAlias(ref) === undefined ? ref.path : ref.path.slice(1)
 }
 

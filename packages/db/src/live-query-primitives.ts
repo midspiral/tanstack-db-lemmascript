@@ -49,6 +49,8 @@ export function isSingleResultCollection(
 
 /** `error` and `crashed` end a sync run before it can serve its result. */
 export function isFailedStatus(status: CollectionStatus): boolean {
+  //@ verify
+  //@ ensures \result <==> (status === "error" || status === "crashed")
   return status === `error` || status === `crashed`
 }
 
@@ -88,6 +90,17 @@ export function getLiveQueryStatusFlags(
   status: CollectionStatus,
   health?: HealthNode,
 ): LiveQueryStatusFlags {
+  //@ verify
+  //@ ensures \result.isLoading <==> status === "loading"
+  //@ ensures \result.isReady <==> status === "ready"
+  //@ ensures \result.isIdle <==> status === "idle"
+  //@ ensures \result.isLoadingError <==> status === "error"
+  //@ ensures \result.isCrashed <==> status === "crashed"
+  //@ ensures \result.isCleanedUp <==> status === "cleaned-up"
+  //@ ensures \result.isSyncError ==> \result.isReady
+  //@ ensures \result.isSyncError ==> health !== undefined
+  //@ ensures !(\result.isLoading && \result.isReady) && !(\result.isLoading && \result.isIdle) && !(\result.isReady && \result.isIdle)
+  //@ ensures \result.isLoading || \result.isReady || \result.isIdle || \result.isLoadingError || \result.isCrashed || \result.isCleanedUp
   return {
     isLoading: status === `loading`,
     isReady: status === `ready`,

@@ -31,6 +31,18 @@ const INPLACE_DAFNY_TARGETS = [
     dfy: "formal/dafny/packages/db/src/utils/btree.dfy",
   },
   {
+    ts: "packages/db/src/live-query-primitives.ts",
+    dfy: "formal/dafny/packages/db/src/live-query-primitives.dfy",
+  },
+  {
+    ts: "packages/db/src/virtual-props.ts",
+    dfy: "formal/dafny/packages/db/src/virtual-props.dfy",
+  },
+  {
+    ts: "packages/db/src/query/ir.ts",
+    dfy: "formal/dafny/packages/db/src/query/ir.dfy",
+  },
+  {
     ts: "packages/db/src/query/compiler/evaluators.ts",
     dfy: "formal/dafny/packages/db/src/query/compiler/evaluators.dfy",
   },
