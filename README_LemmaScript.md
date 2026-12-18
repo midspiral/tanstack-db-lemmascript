@@ -2,14 +2,14 @@
 
 Formal verification and adversarial bug-finding suite for [`TanStack/db`](https://github.com/TanStack/db) (`@tanstack/db-ivm` differential dataflow engine & `@tanstack/db` live query compiler), combining:
 
-1. **In-place unbounded deductive proofs** in **LemmaScript (`lsc`) + Dafny 4.11** directly on **11 unmodified shipping TypeScript modules** across both `packages/db-ivm/src/**` and `packages/db/src/**` (annotations-only `//@`, zero runtime edits),
+1. **In-place unbounded deductive proofs** in **LemmaScript (`lsc`) + Dafny 4.11** directly on **12 unmodified shipping TypeScript modules** across `packages/db-ivm/src/**`, `packages/db/src/**`, and `packages/supabase-db-collection/src/**` (annotations-only `//@`, zero runtime edits),
 2. **Unbounded Dafny algebraic theory & minimal gap models**: a standalone mathematical theory of Z-set differential algebra (`formal/dafny/theories/ivm_zset_algebra.dfy`) plus 3 trimmed `formal/core/` files strictly covering algorithms/contracts currently blocked in-place by `lsc v0.6.22` / `lemmascript-quint v0.1.2` (each cross-referenced 1-to-1 in **[`LS_ISSUES.md`](LS_ISSUES.md)**),
 3. **Exhaustive model checking** in **Quint + TLC** (with contract-to-Quint emission via `lemmascript-quint`, 3 TLC negative controls, and **100% contract mutation kill rate** via `lemmascript-quint mutate`), and
 4. **Live Model-Based Testing (`runQuintMBT`)** driving **400 Quint-generated traces** directly against the unmodified shipping `@tanstack/db-ivm` build (`packages/db-ivm/dist/esm/index.js`).
 
-Zero runtime code in `packages/` was modified — only `//@` LemmaScript annotations were added to the 11 verified shipping `.ts` files, and `eslint.config.js` was updated to allow `//@` markers (`@stylistic/spaced-comment`) and ignore `formal/**`. All `package.json` files are untouched.
+Zero runtime code in `packages/` was modified — only `//@` LemmaScript annotations were added to the 12 verified shipping `.ts` files, and `eslint.config.js` was updated to allow `//@` markers (`@stylistic/spaced-comment`) and ignore `formal/**`. All `package.json` files are untouched.
 
-Along the way, differential testing and formal auditing discovered **6 real, live-reproduced bugs** across `@tanstack/db` and `@tanstack/db-ivm` — including type-unsound and insertion-order-dependent `min()`/`max()` returning `number 0` on nullable `Date`, `bigint`, and `string` columns, `avg([10, null]) === 5`, `min()`/`max()` ignoring negative Z-set multiplicities, and `serializeValue()` collisions on sparse arrays and TypedArrays. Full standalone reproductions and suggested fixes are in **[`ISSUES.md`](ISSUES.md)**.
+Along the way, differential testing and formal auditing discovered **9 real, live-reproduced bugs** across `@tanstack/db`, `@tanstack/db-ivm`, and `@tanstack/electric-db-collection` — including type-unsound and insertion-order-dependent `min()`/`max()` returning `number 0` on nullable `Date`, `bigint`, and `string` columns, `avg([10, null]) === 5`, `min()`/`max()` ignoring negative Z-set multiplicities, `serializeValue()` collisions on sparse arrays and TypedArrays, **`removeTagFromIndex()` wiping shared tag-position entries and leaking permanent zombie rows in Electric**, `compileSQL()` emitting invalid SQL `+("price",$1)` for `add`, and `extractSimpleComparisons()` coercing `eq(col.a, col.b)` to `value: null`. Full standalone reproductions and suggested fixes are in **[`ISSUES.md`](ISSUES.md)**.
 
 ---
 
@@ -17,10 +17,10 @@ Along the way, differential testing and formal auditing discovered **6 real, liv
 
 | Layer | Scope | Result |
 |---|---|---|
-| **In-place LemmaScript/Dafny** (`11` shipping `.ts` files) | `fractional-index.ts` (4 fns), `utils.ts` (`binarySearch`, `compareSerializedValues`), `reduce.ts` (`sameOutput`), `array-utils.ts` (`findInsertPositionInArray`), `SortedMap.ts` (`get`, `has`), `btree.ts` (`BNode.indexOf`, `maxKey`, `minKey`, `pairAt`), `live-query-primitives.ts` (`isFailedStatus`, `getLiveQueryStatusFlags`), `virtual-props.ts` (`isVirtualPropName`, `hasVirtualPropPath`), `query/ir.ts` (`getPropRefSourceAlias`, `getPropRefPropertyPath`), `evaluators.ts` (`toBooleanPredicate`), `collection/health-tree.ts` (`sameNode`) | **106 VCs verified, 0 errors**, 0 assumes, 0 axioms |
+| **In-place LemmaScript/Dafny** (`12` shipping `.ts` files) | `fractional-index.ts` (4 fns), `utils.ts` (`binarySearch`, `compareSerializedValues`), `reduce.ts` (`sameOutput`), `array-utils.ts` (`findInsertPositionInArray`), `SortedMap.ts` (`get`, `has`), `btree.ts` (`BNode.indexOf`, `maxKey`, `minKey`, `pairAt`), `live-query-primitives.ts` (`isFailedStatus`, `getLiveQueryStatusFlags`), `virtual-props.ts` (`isVirtualPropName`, `hasVirtualPropPath`), `query/ir.ts` (`getPropRefSourceAlias`, `getPropRefPropertyPath`), `evaluators.ts` (`toBooleanPredicate`), `collection/health-tree.ts` (`sameNode`), `postgrest-filters/split-load-subset-options.ts` (`longestFittingPrefix`) | **110 VCs verified, 0 errors**, 0 assumes, 0 axioms |
 | **Pure Dafny Algebraic Theory** (`formal/dafny/theories/ivm_zset_algebra.dfy`) | Unbounded Z-set Abelian group, consolidation homomorphism, filter/scale linearity, **inner-join bilinearity**, **outer/anti-join incremental exactness**, **distinct** & **reduce** incremental exactness | **36 VCs verified, 0 errors**, 0 assumes, 0 axioms |
 | **Trimmed `formal/core/` Gap Models** (`3` files, each tied to `LS_ISSUES.md`) | Base-62 `midpoint` (`LS_ISSUES.md` #1), Top-K `difference`/`#change` window deltas (#7–#9), Quint contract bridge (#11) | **36 VCs verified, 0 errors**, 0 assumes, 0 axioms |
-| **Total Dafny** (`14` `lsc gen-check` targets + `1` theory) | Strictly additions-only companion proofs under `formal/dafny/` | **178 VCs verified, 0 errors, 0 warnings** |
+| **Total Dafny** (`15` `lsc gen-check` targets + `1` theory) | Strictly additions-only companion proofs under `formal/dafny/` | **182 VCs verified, 0 errors, 0 warnings** |
 | **Exhaustive TLC Model Checking** (`ivm_join_distinct.qnt`) | Simultaneous `ΔA, ΔB` across inner/left/right/full/anti joins + distinct (`IVMJoinDistinctSafety`) | **8,305 states generated (635 distinct), depth 4, 0 violations** |
 | **Exhaustive TLC Model Checking** (`topk_window.qnt`) | Signed row support + dynamic `moveTopK({ offset, limit })` (`TopKWindowSafety`) | **14,985 states generated (1,750 distinct), depth 5, 0 violations** |
 | **TLC Negative Controls** (3 buggy models) | Missing `ΔA ⋈ ΔB`, missing outer-join transition retraction, upstream `groupBy.min()` negative-multiplicity bug | **3/3 counterexamples caught** |
@@ -31,9 +31,9 @@ Along the way, differential testing and formal auditing discovered **6 real, liv
 
 ## What Was Proved
 
-All 14 TypeScript proof targets pass `lsc gen-check --backend=dafny` (strictly additions-only over `.dfy.gen`, zero modified preconditions in `.dfy`) and all 15 `.dfy` files pass `dafny verify` with **zero `assume`, zero `expect`, zero `{:axiom}`, and zero `{:verify false}`**.
+All 15 TypeScript proof targets pass `lsc gen-check --backend=dafny` (strictly additions-only over `.dfy.gen`, zero modified preconditions in `.dfy`) and all 16 `.dfy` files pass `dafny verify` with **zero `assume`, zero `expect`, zero `{:axiom}`, and zero `{:verify false}`**.
 
-### 1. In-Place Proofs on Shipping `@tanstack/db-ivm` & `@tanstack/db` Files (**106 VCs**)
+### 1. In-Place Proofs on Shipping `@tanstack/db-ivm`, `@tanstack/db` & `@tanstack/supabase-db-collection` Files (**110 VCs**)
 
 - **[`packages/db-ivm/src/operators/fractional-index.ts`](packages/db-ivm/src/operators/fractional-index.ts)** → [`fractional-index.dfy`](formal/dafny/packages/db-ivm/src/operators/fractional-index.dfy) (**52 VCs**):
   - `integerLength`: exact length mapping `[2, 27]` for ASCII heads `'A'..'Z'` (`92 - code`) and `'a'..'z'` (`code - 95`).
@@ -61,6 +61,8 @@ All 14 TypeScript proof targets pass `lsc gen-check --backend=dafny` (strictly a
   - **`toBooleanPredicate`:** proves SQL 3-valued logic collapse (`Some(true) -> true`, `Some(false)/None -> false`), homomorphic interaction with Kleene `AND`/`OR`, non-commutation with `NOT` on `UNKNOWN`, and Kleene De Morgan laws.
 - **[`packages/db/src/collection/health-tree.ts`](packages/db/src/collection/health-tree.ts)** → [`health-tree.dfy`](formal/dafny/packages/db/src/collection/health-tree.dfy) (**6 VCs**):
   - **`sameNode`:** proves exact field-by-field + child-sequence equivalence (under canonicalized child identity), equivalence-relation laws (`LemmaSameNodeEquivalence`), and `LemmaSameNodeExactUpToAlias` (`sameNode(a, b) <==> a == b.(alias := a.alias)`), making explicit that `sameNode` checks every `HealthNode` field except `alias`.
+- **[`packages/supabase-db-collection/src/postgrest-filters/split-load-subset-options.ts`](packages/supabase-db-collection/src/postgrest-filters/split-load-subset-options.ts)** → [`split-load-subset-options.dfy`](formal/dafny/packages/supabase-db-collection/src/postgrest-filters/split-load-subset-options.dfy) (**4 VCs**):
+  - **`longestFittingPrefix`:** proves termination (`decreases high - low` via `LemmaCeilHalfBounds`, showing why `Math.ceil((high - low) / 2)` is strictly required to avoid infinite looping at `high == low + 1`), exact maximality (`fits(k) <==> k <= \result` for any monotonically decreasing `fits`), and budget monotonicity (`LemmaLongestFittingPrefixMonotone`).
 - **[`packages/db-ivm/src/operators/reduce.ts`](packages/db-ivm/src/operators/reduce.ts)** → [`reduce.dfy`](formal/dafny/packages/db-ivm/src/operators/reduce.dfy) (**2 VCs**):
   - **`sameOutput`:** proves equivalence-relation laws (reflexivity, symmetry, transitivity).
 
@@ -86,7 +88,7 @@ Pure mathematical Dafny theory (no parallel TypeScript rewrite) formalizing `@ta
 
 ## Real Bugs Discovered in Unmodified `TanStack/db`
 
-All 6 bugs below were verified live against unmodified `packages/db-ivm` and `packages/db`. See **[`ISSUES.md`](ISSUES.md)** for full standalone reproductions and suggested fixes.
+All 9 bugs below were verified live against unmodified `packages/db-ivm`, `packages/db`, and `packages/electric-db-collection`. See **[`ISSUES.md`](ISSUES.md)** for full standalone reproductions and suggested fixes.
 
 | # | Package & Location | Bug Summary |
 |---|---|---|
@@ -96,6 +98,9 @@ All 6 bugs below were verified live against unmodified `packages/db-ivm` and `pa
 | **4** | `@tanstack/db-ivm` (`packages/db-ivm/src/operators/groupBy.ts:226-270`) | **`min()` and `max()` are insertion-order dependent on `NaN`** (`[NaN, 5]` -> `NaN` vs `[5, NaN]` -> `5`) and coerce `null` to `0` |
 | **5** | `@tanstack/db-ivm` (`packages/db-ivm/src/utils.ts:113-131`) | **`serializeValue()` collides sparse arrays `[, 1]` with `[null, 1]` and non-`Uint8Array` TypedArrays (`Int8Array`) with plain objects**, silently merging distinct `groupBy` groups |
 | **6** | `@tanstack/db-ivm` (`packages/db-ivm/src/utils.ts:194` vs `hash.ts:144`) | **`serializeValue()` ignores `RegExp.lastIndex`**, disagreeing with `equalHashValues()` / `structuralIdentity()` |
+| **7** | `@tanstack/electric-db-collection` (`tag-index.ts:132-156`, `electric.ts:1486-1500, 1586-1592`) | **`removeTagFromIndex()` wipes shared tag-position entries** (no refcount / no check of remaining tags), leaking **permanent zombie rows** on tag updates (`A/B` -> `A/C`) and multi-tag `move-out` events |
+| **8** | `@tanstack/electric-db-collection` (`sql-compiler.ts:303-320, 347`) | **`compileSQL()` emits invalid PostgreSQL syntax `+("price",$1)` for `add`** (`add` is mapped to `+` in `getOpName` but missing from `isBinaryOp`) |
+| **9** | `@tanstack/db` (`query/expression-helpers.ts:389-397, 471-479`) | **`extractSimpleComparisons()` silently coerces non-literal RHS expressions (`eq(col.a, col.b)`, `not(eq(col.a, col.b))`) to `value: null`** instead of throwing, while throwing on `Value(undefined)` |
 
 ---
 
@@ -105,7 +110,7 @@ All 6 bugs below were verified live against unmodified `packages/db-ivm` and `pa
 # Build @tanstack/db-ivm
 pnpm --filter @tanstack/db-ivm build
 
-# Run all Dafny proofs (11 in-place targets + 3 gap models + theory + zero-assume audit)
+# Run all Dafny proofs (12 in-place targets + 3 gap models + theory + zero-assume audit)
 node formal/scripts/verify.mjs dafny
 
 # Re-emit Quint contracts from LemmaScript

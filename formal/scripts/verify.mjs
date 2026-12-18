@@ -51,6 +51,10 @@ const INPLACE_DAFNY_TARGETS = [
     dfy: "formal/dafny/packages/db/src/collection/health-tree.dfy",
     stdLib: true,
   },
+  {
+    ts: "packages/supabase-db-collection/src/postgrest-filters/split-load-subset-options.ts",
+    dfy: "formal/dafny/packages/supabase-db-collection/src/postgrest-filters/split-load-subset-options.dfy",
+  },
 ];
 
 // Minimal gap models kept only for algorithms/contracts currently blocked in-place

@@ -126,6 +126,14 @@ function longestFittingPrefix(
   fits: (length: number) => boolean,
   count: number,
 ): number {
+  //@ verify
+  //@ requires count >= 0
+  //@ requires forall(i: number, forall(j: number, (1 <= i && i <= j && j <= count && fits(j)) ==> fits(i)))
+  //@ ensures 0 <= \result && \result <= count
+  //@ ensures (\result === 0) <==> (count === 0 || !fits(1))
+  //@ ensures (\result > 0) ==> fits(\result)
+  //@ ensures (\result < count) ==> !fits(\result + 1)
+  //@ ensures forall(k: number, (1 <= k && k <= count) ==> (fits(k) <==> k <= \result))
   if (count === 0 || !fits(1)) {
     return 0
   }

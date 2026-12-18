@@ -374,3 +374,163 @@ console.log('equalHashValues:     ', equalHashValues(r1, r2))                   
 ### Suggested Fix
 
 Align `toCanonicalValue` (`utils.ts:194`) and `objectParts` (`hash.ts:144`) on whether `lastIndex` is part of structural `RegExp` identity (if included, encode `['regexp', value.source, value.flags, toCanonicalValue(value.lastIndex, ancestors)]`).
+
+---
+
+## Issue 7: `@tanstack/electric-db-collection`: `removeTagFromIndex()` wipes shared position entries, leaking permanent zombie rows on tag updates and multi-tag `move-out`
+
+**Package:** `@tanstack/electric-db-collection`
+**Location:** `packages/electric-db-collection/src/tag-index.ts:132-156`, `packages/electric-db-collection/src/electric.ts:1486-1500, 1586-1592`
+**Severity:** High (silent tag-index corruption causing subsequent `move-out` events to miss live rows and leave permanent stale/zombie rows in the collection)
+
+### Summary
+
+`TagIndex` maps each `(position, value)` to a plain `Set<RowId>` (no per-row reference count), and `removeTagFromIndex(tag, rowId, index, tagLength)` unconditionally deletes `rowId` from `index[i].get(tag[i])` for every participating position `i` of the removed tag — without checking whether `rowId` still holds another tag in `rowTagSet` with the same value at position `i`.
+
+This breaks in **two real scenarios** in `electric.ts`:
+1. **Single-tag update sharing any prefix/position (`electric.ts:1487-1500`):** `processTagsForChangeMessage` calls `addTagsToRow(tags, ...)` **before** `removeTagsFromRow(removedTags, ...)`. When a row's tag updates from `"A/B"` to `"A/C"` (`tags: ["A/C"], removed_tags: ["A/B"]`), adding `"A/C"` inserts `rowId` into `tagIndex[0].get("A")`, and then removing `"A/B"` immediately **deletes `rowId` from `tagIndex[0].get("A")`**!
+2. **Multi-tag row sharing a position (`electric.ts:1586-1592`):** If a row holds tags `["A/B", "A/C"]` and a `move-out` arrives for `{ pos: 1, value: "B" }`, `removeTagFromIndex(["A", "B"], rowId, ...)` deletes `rowId` from `tagIndex[0].get("A")` even though `"A/C"` remains in `rowTagSet`.
+
+In both cases, a subsequent `move-out` on `{ pos: 0, value: "A" }` calls `findRowsMatchingPattern({ pos: 0, value: "A" }, tagIndex)` and gets an empty set — the row is never removed and becomes a permanent zombie row. (Existing tests in `tags.test.ts` missed this because all test tags used disjoint hashes like `hash1/hash2/hash3` vs `hash4/hash5/hash6`.)
+
+### Minimal Reproduction
+
+```ts
+import {
+  addTagToIndex,
+  findRowsMatchingPattern,
+  parseTag,
+  removeTagFromIndex,
+} from './packages/electric-db-collection/src/tag-index.ts'
+
+const index = [new Map(), new Map()]
+const tag1 = parseTag('A/B')
+const tag2 = parseTag('A/C')
+
+// Matches electric.ts:1488-1499 (update A/B -> A/C) or multi-tag row [A/B, A/C]
+addTagToIndex(tag1, 'row1', index, 2)
+addTagToIndex(tag2, 'row1', index, 2)
+removeTagFromIndex(tag1, 'row1', index, 2)
+
+// row1 STILL has tag A/C (pos 0 === 'A'), yet lookup for { pos: 0, value: 'A' } misses it!
+console.log([...findRowsMatchingPattern({ pos: 0, value: 'A' }, index)])
+// Actual:   []
+// Expected: ['row1']
+```
+
+### Suggested Fix
+
+Either:
+1. Store a per-row count `Map<RowId, number>` inside each `(position, value)` bucket (increment in `addTagToIndex`, decrement and delete only at `0` in `removeTagFromIndex`), or
+2. In `electric.ts`, only remove `(i, value)` from `tagIndex` when no remaining tag in `rowTagSet` has `parsed[i] === value` (and process `removedTags` before `tags`, or deduplicate unchanged positions).
+
+---
+
+## Issue 8: `@tanstack/electric-db-collection`: `compileSQL()` emits invalid PostgreSQL syntax `+("col",$1)` for `add`
+
+**Package:** `@tanstack/electric-db-collection`
+**Location:** `packages/electric-db-collection/src/sql-compiler.ts:303-320, 347`
+**Severity:** Medium (syntactically invalid SQL sent to Electric/PostgreSQL whenever `add()` is compiled in `where` or `orderBy`)
+
+### Summary
+
+`getOpName()` (`sql-compiler.ts:347`) explicitly maps `add` to the infix operator `'+'`, but `'add'` is missing from `isBinaryOp()` (`sql-compiler.ts:306-320`). As a result, `compileFunction()` skips the binary infix branch and falls through to the prefix function-call template at line 303:
+
+```ts
+return `${opName}(${compiledArgs.join(`,`)})`
+```
+
+emitting `+("price",$1)` instead of `"price" + $1`.
+
+### Minimal Reproduction
+
+```ts
+import { compileSQL } from '@tanstack/electric-db-collection'
+
+const res = compileSQL({
+  where: {
+    type: 'func',
+    name: 'eq',
+    args: [
+      {
+        type: 'func',
+        name: 'add',
+        args: [
+          { type: 'ref', path: ['price'] },
+          { type: 'val', value: 10 },
+        ],
+      },
+      { type: 'val', value: 100 },
+    ],
+  },
+})
+console.log(res)
+// Actual:   { params: { '1': '10', '2': '100' }, where: '+("price",$1) = $2' }
+// Expected: { params: { '1': '10', '2': '100' }, where: '("price" + $1) = $2' }
+```
+
+### Suggested Fix
+
+Add `` `add` `` to `binaryOps` in `isBinaryOp()` (`sql-compiler.ts:307-318`) (and ensure parenthesization in `compiledArgs` at lines 245-257 handles arithmetic precedence).
+
+---
+
+## Issue 9: `@tanstack/db`: `extractSimpleComparisons()` silently coerces non-literal RHS expressions (e.g. `eq(col.a, col.b)`) to `value: null` instead of throwing
+
+**Package:** `@tanstack/db`
+**Location:** `packages/db/src/query/expression-helpers.ts:389-397, 471-479`
+**Severity:** Medium (silently drops column-to-column / computed RHS expressions and emits bogus `value: null` filters to API backends)
+
+### Summary
+
+In both the `not(...)` comparison branch (lines 389-392) and the top-level comparison branch (lines 471-474) of `extractSimpleComparisons()`:
+
+```ts
+const field = leftArg?.type === `ref` ? leftArg.path : null
+const value = rightArg?.type === `val` ? rightArg.value : null
+
+if (field && value !== undefined) {
+  comparisons.push({ field, operator: e.name, value })
+}
+```
+
+When `rightArg` is **not** a literal `val` (for example a column reference `eq(col.a, col.b)` or function `eq(col.a, upper(col.b))`, or even missing), `value` defaults to **`null`** rather than `undefined`. Because `null !== undefined` is `true`, the check succeeds and silently emits `{ field: ['a'], operator: 'eq', value: null }` instead of throwing *"extractSimpleComparisons requires simple field-value comparisons"*. Conversely, a legitimate `Value(undefined)` triggers the "complex expression" error.
+
+### Minimal Reproduction
+
+```ts
+import { extractSimpleComparisons } from '@tanstack/db'
+
+const eqCols = {
+  type: 'func',
+  name: 'eq',
+  args: [
+    { type: 'ref', path: ['a'] },
+    { type: 'ref', path: ['b'] },
+  ],
+} as any
+
+console.log(extractSimpleComparisons(eqCols))
+// Actual:   [ { field: [ 'a' ], operator: 'eq', value: null } ]
+// Expected: throws "extractSimpleComparisons requires simple field-value comparisons..."
+
+console.log(extractSimpleComparisons({ type: 'func', name: 'not', args: [eqCols] } as any))
+// Actual:   [ { field: [ 'a' ], operator: 'not_eq', value: null } ]
+// Expected: throws "extractSimpleComparisons requires simple field-value comparisons..."
+```
+
+### Suggested Fix
+
+Check `rightArg?.type === 'val'` explicitly (instead of falling back to `null` and checking `value !== undefined`) in both branches (`expression-helpers.ts:389-397` and `471-479`):
+
+```ts
+if (leftArg?.type === `ref` && rightArg?.type === `val`) {
+  comparisons.push({
+    field: leftArg.path,
+    operator: e.name, // or `not_${arg.name}`
+    value: rightArg.value,
+  })
+} else {
+  throw new Error(...)
+}
+```
