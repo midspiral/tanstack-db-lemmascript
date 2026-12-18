@@ -46,6 +46,11 @@ const INPLACE_DAFNY_TARGETS = [
     ts: "packages/db/src/query/compiler/evaluators.ts",
     dfy: "formal/dafny/packages/db/src/query/compiler/evaluators.dfy",
   },
+  {
+    ts: "packages/db/src/collection/health-tree.ts",
+    dfy: "formal/dafny/packages/db/src/collection/health-tree.dfy",
+    stdLib: true,
+  },
 ];
 
 // Minimal gap models kept only for algorithms/contracts currently blocked in-place
@@ -177,11 +182,12 @@ function cleanupApalache() {
 function cmdDafny() {
   const lsc = resolveLscCli();
   auditZeroAssumes();
-  for (const { ts, dfy } of DAFNY_TARGETS) {
+  for (const { ts, dfy, stdLib } of DAFNY_TARGETS) {
     run(process.execPath, [lsc, "gen-check", "--backend=dafny", ts], {
       label: `lsc gen-check ${ts}`,
     });
-    run("dafny", ["verify", dfy], {
+    const dafnyArgs = stdLib ? ["verify", "--standard-libraries=true", dfy] : ["verify", dfy];
+    run("dafny", dafnyArgs, {
       label: `dafny verify ${dfy}`,
     });
   }

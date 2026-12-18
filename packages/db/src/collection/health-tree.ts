@@ -14,6 +14,7 @@ export interface HealthSource {
 // One cached node per Collection and source. A node keeps its identity until
 // its own fields or one of its children change, so a change replaces only the
 // nodes on its path and readers can compare nodes with `===`.
+//@ skip
 const nodeCache = new WeakMap<object, Map<string, HealthNode>>()
 
 /**
@@ -94,6 +95,8 @@ function cachedNode(owner: object, key: string, next: HealthNode): HealthNode {
 }
 
 function sameNode(a: HealthNode, b: HealthNode): boolean {
+  //@ verify
+  //@ ensures \result <==> (a.collectionId === b.collectionId && a.kind === b.kind && a.status === b.status && a.hasErrors === b.hasErrors && a.failureReason === b.failureReason && a.error === b.error && a.reloading === b.reloading && a.sources.length === b.sources.length && forall(i: number, (0 <= i && i < a.sources.length) ==> a.sources[i] === b.sources[i]))
   return (
     a.collectionId === b.collectionId &&
     a.kind === b.kind &&
