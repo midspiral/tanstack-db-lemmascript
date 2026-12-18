@@ -27,6 +27,10 @@ const INPLACE_DAFNY_TARGETS = [
     dfy: "formal/dafny/packages/db/src/SortedMap.dfy",
   },
   {
+    ts: "packages/db/src/utils/btree.ts",
+    dfy: "formal/dafny/packages/db/src/utils/btree.dfy",
+  },
+  {
     ts: "packages/db/src/query/compiler/evaluators.ts",
     dfy: "formal/dafny/packages/db/src/query/compiler/evaluators.dfy",
   },

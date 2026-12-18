@@ -182,17 +182,39 @@ class BNode<K, V> {
   // Shared methods /////////////////////////////////////////////////////////
 
   maxKey() {
+    //@ verify
+    //@ requires this.keys.length > 0
+    //@ ensures \result === this.keys[this.keys.length - 1]
     return this.keys[this.keys.length - 1]
   }
 
   // If key not found, returns i^failXor where i is the insertion index.
   // Callers that don't care whether there was a match will set failXor=0.
   indexOf(key: K, failXor: number, cmp: (a: K, b: K) => number): number {
+    //@ verify
+    //@ requires failXor === 0 || failXor === -1
+    //@ requires forall (i: int, forall (j: int, (0 <= i && i < j && j < this.keys.length && cmp(this.keys[i], key) >= 0) ==> cmp(this.keys[j], key) > 0))
+    //@ requires forall (i: int, forall (j: int, (0 <= i && i < j && j < this.keys.length && cmp(this.keys[j], key) <= 0) ==> cmp(this.keys[i], key) < 0))
+    //@ ensures failXor === 0 ==> (0 <= \result && \result <= this.keys.length)
+    //@ ensures failXor === 0 ==> forall (k: int, (0 <= k && k < \result) ==> cmp(this.keys[k], key) < 0)
+    //@ ensures (failXor === 0 && \result < this.keys.length) ==> cmp(this.keys[\result], key) >= 0
+    //@ ensures failXor === 0 ==> forall (k: int, (\result < k && k < this.keys.length) ==> cmp(this.keys[k], key) > 0)
+    //@ ensures (failXor === -1 && \result >= 0) ==> (0 <= \result && \result < this.keys.length && cmp(this.keys[\result], key) === 0)
+    //@ ensures \result < 0 ==> (failXor === -1 && 0 <= -\result - 1 && -\result - 1 <= this.keys.length)
+    //@ ensures \result < 0 ==> forall (k: int, (0 <= k && k < -\result - 1) ==> cmp(this.keys[k], key) < 0)
+    //@ ensures \result < 0 ==> forall (k: int, (-\result - 1 <= k && k < this.keys.length) ==> cmp(this.keys[k], key) > 0)
+    //@ ensures (exists (k: int, 0 <= k && k < this.keys.length && cmp(this.keys[k], key) === 0)) ==> (0 <= \result && \result < this.keys.length && cmp(this.keys[\result], key) === 0)
     const keys = this.keys
     let lo = 0,
       hi = keys.length,
       mid = hi >> 1
     while (lo < hi) {
+      //@ invariant 0 <= lo && lo <= hi && hi <= keys.length
+      //@ invariant lo <= mid && mid <= hi
+      //@ invariant lo < hi ==> mid < hi
+      //@ invariant forall (k: int, (0 <= k && k < lo) ==> cmp(keys[k], key) < 0)
+      //@ invariant forall (k: int, (hi <= k && k < keys.length) ==> cmp(keys[k], key) > 0)
+      //@ decreases hi - lo
       const c = cmp(keys[mid]!, key)
       if (c < 0) lo = mid + 1
       else if (c > 0)
@@ -208,11 +230,18 @@ class BNode<K, V> {
   // Leaf Node: misc //////////////////////////////////////////////////////////
 
   minKey(): K | undefined {
+    //@ verify
+    //@ requires this.keys.length > 0
+    //@ ensures \result === this.keys[0]
     return this.keys[0]
   }
 
   /** Returns the pair at index `i`, or undefined when `i` is out of range. */
   pairAt(i: number): [K, V] | undefined {
+    //@ verify
+    //@ requires this.keys.length === this.values.length
+    //@ ensures (i < 0 || i >= this.keys.length) ==> \result === undefined
+    //@ ensures (0 <= i && i < this.keys.length) ==> \result !== undefined
     return i >= 0 && i < this.keys.length
       ? [this.keys[i]!, this.values[i]!]
       : undefined
